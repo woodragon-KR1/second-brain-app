@@ -35,7 +35,7 @@ const part = (sel, html) => { const e = $(sel); if (e) e.innerHTML = html }
 const saveDraft = () => { try { localStorage.setItem('sb.draft', JSON.stringify(S.draft)) } catch {} window.claude?.hot?.snapshot?.(() => ({ draft: S.draft, weave: S.weave, f: S.f, open: [...S.open] })) }
 const clear = (...ids) => { for (const i of ids) { delete S.draft[i]; const e = document.getElementById(i); if (e) e.value = '' } saveDraft() }
 let bye; function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(bye); bye = setTimeout(() => e.classList.remove('on'), 3200) }
-const told = (r, ok) => toast(r.saved ? ok : S.web && r.kept ? W.SAY[r.why] ?? W.SAY.unavailable : r.why === 'quota_exceeded' ? '저장 공간이 가득 찼어요. Claude에게 정리를 요청해 주세요.' : r.kept ? '이 기기에 저장했어요. 연결되면 자동으로 올릴게요.' : '저장하지 못했어요. 내용을 복사해 두세요.')
+const told = (r, ok) => toast(S.demo ? "예시 화면이라 저장하지 않아요" : r.saved ? ok : S.web && r.kept ? W.SAY[r.why] ?? W.SAY.unavailable : r.why === 'quota_exceeded' ? '저장 공간이 가득 찼어요. Claude에게 정리를 요청해 주세요.' : r.kept ? '이 기기에 저장했어요. 연결되면 자동으로 올릴게요.' : '저장하지 못했어요. 내용을 복사해 두세요.')
 const seen = {}; let back = true
 /** 연결된 노트로 이동하면 지금까지 본 노트 목록에 더하고, 다른 화면에서 들어오면 목록을 새로 시작한다 */
 function walk(r) { if (!r.startsWith('h-')) return; const old = back ? seen[r]?.trail : null; if (old?.includes(r)) { S.trail = old.slice(0, old.indexOf(r) + 1); return } const i = S.trail.indexOf(r); if (i >= 0) S.trail = S.trail.slice(0, i + 1); else S.trail = S.f.step === r && S.trail.length ? [...S.trail, r].slice(-8) : [r]; S.f.step = '' }
