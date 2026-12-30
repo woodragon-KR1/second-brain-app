@@ -1,6 +1,7 @@
 // 시작점: 자료를 읽고, 저장하는 곳을 열고, 누르는 것을 받는다.
-import { S, answer, book, esc, flush, fromBoard, ideas, links, load, look, merge, newId, pending, push, save, sayEv, taste, thoughts, todos, undo, waiting } from './store.js'
+import { S, answer, book, cards, esc, flush, fromBoard, ideas, links, load, look, merge, newId, pending, push, save, sayEv, taste, thoughts, todos, undo, waiting, work } from './store.js'
 import * as V from './views.js'
+import * as H from './home.js'
 import * as N from './notes.js'
 import * as G from './pictures.js'
 import * as M from './marks.js'
@@ -15,17 +16,17 @@ import { ic } from './store.js'
 
 const $ = s => document.querySelector(s); const main = $('#main')
 let Q = null // 따로 둔 북마크 화면(shelf.js). 목록이 있을 때만 불러온다
-const VIEW = { today: V.today, find: V.find, week: V.week, todo: V.todo, insights: V.insight, weave: V.weave, kickoff: V.kickoff, wiki: V.wiki, topics: V.topics, index: V.index, taste: G.tasteView, use: G.useView, graph: G.graphView, refs: V.refs, marks: M.marksView, shelf: () => Q?.shelfView() ?? V.today(), ledger: V.ledger, books: V.books, inbox: V.inbox, notes: N.notesView, map: N.mapView, links: N.linksView, import: N.importView, status: statusView, device: () => (S.web ? device() : V.today()) }
-const DEEP = { 'h-': N.note, 'p-': V.principle, 't-': V.topic, 'i-': V.idea, 'e-': V.entry, 'b-': V.project }
-const render = r => (Object.hasOwn(VIEW, r) ? VIEW[r]() : DEEP[r.slice(0, 2)] ? DEEP[r.slice(0, 2)](r.slice(2)) : V.today())
-const ID = /^(gq|iq|holdw|note-why|cap|why|kind|proj|q|rq|mq|lq|ans|todo|hor|want|fix|stage-why|about-.+|why-.+|k-(?!w-).+)$/
+const VIEW = { today: H.today, work: H.workView, kickoff: H.workView, more: H.more, log: H.logView, spend: H.spendView, find: V.find, week: V.week, todo: V.todo, insights: V.insight, weave: V.weave, wiki: V.wiki, topics: V.topics, index: V.index, taste: G.tasteView, use: G.useView, graph: G.graphView, refs: V.refs, marks: M.marksView, shelf: () => Q?.shelfView() ?? H.today(), ledger: V.ledger, books: V.books, inbox: V.inbox, notes: N.notesView, map: N.mapView, links: N.linksView, import: N.importView, status: statusView, device: () => (S.web ? device() : H.today()) }
+const DEEP = { 'd-': H.draftView, 'h-': N.note, 'p-': V.principle, 't-': V.topic, 'i-': V.idea, 'e-': V.entry, 'b-': V.project }
+const render = r => (Object.hasOwn(VIEW, r) ? VIEW[r]() : DEEP[r.slice(0, 2)] ? DEEP[r.slice(0, 2)](r.slice(2)) : H.today())
+const ID = /^(say-.+|gq|iq|holdw|note-why|cap|why|kind|proj|q|rq|mq|lq|ans|todo|hor|want|fix|stage-why|about-.+|why-.+|k-(?!w-).+)$/
 
 /** 현재 화면을 다시 그린다. 작성 중인 글과 커서 위치는 그대로 둔다 */
 function paint({ jump = false } = {}) {
   const f = document.activeElement, box = f?.closest?.('#main,#side'); const sel = !box || f === main ? '' : f.id ? '#' + CSS.escape(f.id) : Object.entries(f.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join(''); const keep = sel ? { sel, box, a: f.selectionStart, b: f.selectionEnd } : null
   const y = main.scrollTop, tx = main.querySelector('.tabs')?.scrollLeft
-  main.innerHTML = render(S.route); $('#side').innerHTML = V.menu(); fill(); main.scrollTop = jump ? 0 : y
-  for (const b of document.querySelectorAll('#bar [data-go]')) b.dataset.go === S.route || (b.dataset.go === 'notes' && /^(h-|graph$|map$|links$)/.test(S.route)) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')
+  main.innerHTML = render(S.route); $('#side').innerHTML = H.menu(); fill(); main.scrollTop = jump ? 0 : y
+  for (const b of document.querySelectorAll('#bar [data-go]')) H.here(b.dataset.go, S.route) || (b.dataset.go === 'more' && H.here('notes', S.route)) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')
   const tabs = main.querySelector('.tabs'); if (tabs && tx) tabs.scrollLeft = tx
   if (keep) { const e = keep.box.querySelector(keep.sel); if (e) { e.focus({ preventScroll: true }); try { if (keep.a != null) e.setSelectionRange(keep.a, keep.b) } catch {} } }
 }
@@ -39,10 +40,22 @@ const seen = {}; let back = true
 /** 연결된 노트로 이동하면 지금까지 본 노트 목록에 더하고, 다른 화면에서 들어오면 목록을 새로 시작한다 */
 function walk(r) { if (!r.startsWith('h-')) return; const old = back ? seen[r]?.trail : null; if (old?.includes(r)) { S.trail = old.slice(0, old.indexOf(r) + 1); return } const i = S.trail.indexOf(r); if (i >= 0) S.trail = S.trail.slice(0, i + 1); else S.trail = S.f.step === r && S.trail.length ? [...S.trail, r].slice(-8) : [r]; S.f.step = '' }
 const go = r => { back = false; const same = location.hash.slice(1) === encodeURI(r) || location.hash.slice(1) === r; if (same || B.swap('#' + r)) return route(); location.hash = r }
-function route() { const was = back; let r = 'today'; try { r = decodeURIComponent(location.hash.slice(1)) || 'today' } catch {} seen[S.route] = { y: main.scrollTop, more: S.f.more, trail: [...S.trail] }; if (r !== S.route) { S.f.more = back ? seen[r]?.more : undefined; S.f.fix = '' } walk(r); S.route = r; if (r !== 'shelf') { M.X.open = false; M.X.f = {} } document.body.classList.remove('open'); $('#bar [data-do=menu]').setAttribute('aria-expanded', 'false'); paint({ jump: true }); if (back && seen[r]) main.scrollTop = seen[r].y; back = true; if (r === 'marks') more('marks'); B.sync(was) }
+function route() { const was = back; let r = 'today'; try { r = decodeURIComponent(location.hash.slice(1)) || 'today' } catch {} seen[S.route] = { y: main.scrollTop, more: S.f.more, trail: [...S.trail] }; if (r !== S.route) { S.f.more = back ? seen[r]?.more : undefined; S.f.fix = '' } walk(r); S.route = r; if (r !== 'shelf') { M.X.open = false; M.X.f = {} } S.f.wide = false; paint({ jump: true }); if (back && seen[r]) main.scrollTop = seen[r].y; back = true; if (r === 'marks') more('marks'); if (r === 'today') for (const c of cards()) if (c.draft && !c.draft.peek) art(c.ref, `drafts/${c.ref}/${c.draft.shot}`, 'src'); if (r.startsWith('d-')) openDraft(r.slice(2)); B.sync(was) }
 /** 메뉴를 열 때만 읽는 자료를 불러온다 */
 const file = f => S.web && !S.demo ? W.file(f) : fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json() })
 const more = k => M.need(k, file, () => { if (S.route === k) paint() })
+/** 초안 파일을 불러온다. 그림은 주소로, 글은 화면에 보일 모양으로, 게임과 영상은 원본 그대로 둔다 */
+const text = f => (S.web && !S.demo ? W.text(f) : fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.text() }))
+const MIME = { svg: 'image/svg+xml', html: 'text/html' }
+async function art(k, f) {
+  if (S.art[k]) return; try { const t = await text(f), type = f.split('.').at(-1); S.art[k] = t.startsWith('data:image/') ? t.trim() : `data:${MIME[type] ?? 'text/plain'};charset=utf-8,${encodeURIComponent(t)}`; if (S.route === 'today') for (const e of document.querySelectorAll(`.shot[data-go="d-${CSS.escape(k)}"]`)) e.querySelector('img') ?? e.insertAdjacentHTML('afterbegin', `<img src="${esc(S.art[k])}" alt="">`) } catch (x) { console.warn('미리 보기를 불러오지 못함', x?.code ?? x?.message) }
+}
+async function openDraft(slug) {
+  const d = work().find(w => w.slug === slug)?.draft, k = d && `drafts/${slug}/${d.main}`; if (!d || (S.art[k] && !S.art[k].bad)) return
+  try { const t = await text(k); S.art[k] = d.view === 'text' ? { html: V.md(t) } : d.view === 'image' ? { src: t.startsWith('data:image/') ? t.trim() : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(t)}` } : { code: t } } catch (x) { S.art[k] = { bad: '초안을 불러오지 못했어요. 인터넷에 연결된 뒤 다시 열어 주세요.' } } if (S.route === 'd-' + slug) paint()
+}
+/** 게임과 영상은 따로 막아 둔 틀(run.html) 안에서만 실행한다. 틀 안에서는 노트와 키를 읽을 수 없고 인터넷에도 연결되지 않는다 */
+window.addEventListener('message', e => { const f = $('#stage'); if (e.data !== 'sb-ready' || !f || e.source !== f.contentWindow) return; const slug = S.route.slice(2), d = work().find(w => w.slug === slug)?.draft, b = S.art[`drafts/${slug}/${d?.main}`]; if (b?.code) f.contentWindow.postMessage({ html: b.code }, '*') })
 async function copy(t, ok) {
   try { await navigator.clipboard.writeText(t); return toast(ok) } catch {}
   const e = document.createElement('textarea'); e.value = t; e.style.cssText = 'position:fixed;opacity:0'; document.body.append(e); e.select(); let done = false; try { done = document.execCommand('copy') } catch {} e.remove(); toast(done ? ok : '브라우저 설정 때문에 복사하지 못했어요.')
@@ -52,8 +65,14 @@ const briefText = id => { const a = S.draft['about-' + id]?.trim(); return [`# �
 const ideaText = i => [`# ${i.title}`, '', i.line, '', `핵심 질문: ${i.ask}`, '', '## 파라미터 (0은 왼쪽, 100은 오른쪽)', ...i.knobs.map(k => `- ${k.name}: ${k.a} ↔ ${k.b} | 대중 ${k.pop}, 개성 ${k.own}${k.mine != null ? `, 내 선택 ${k.mine}` : ''}${k.why ? ` | ${k.why}` : ''}`), '', '## 균형점', `- 대중: ${i.balance.pop}`, `- 개성: ${i.balance.own}`, `- 이유: ${i.balance.why}`, '', ...(i.kickoff ? ['## 첫 프로토타입', i.kickoff.first, '', `확인 방법: ${i.kickoff.see ?? ''}`, `중단 기준: ${i.kickoff.stop ?? ''}`, `배포할 곳: ${i.kickoff.where ?? ''}`, ''] : []), '## 근거가 된 기록', ...i.records.map(r => S.E.get(r.id)).filter(Boolean).map(e => `- ${e.claim} (${e.id})`), '', '첫 프로토타입만 만들어 주세요. 공개하거나 돈이 드는 일은 먼저 물어봐 주세요.'].join('\n')
 
 const DO = {
-  menu() { const on = document.body.classList.toggle('open'); $('#bar [data-do=menu]').setAttribute('aria-expanded', on); if (on) setTimeout(() => ([...document.querySelectorAll('#side button')].find(b => b.offsetParent) ?? $('#side button')).focus({ preventScroll: true }), 60); else $('#bar [data-do=menu]').focus() },
-  write() { document.body.classList.remove('open'); $('#bar [data-do=menu]').setAttribute('aria-expanded', 'false'); if (!['today', 'inbox'].includes(S.route)) go('today'); setTimeout(() => $('#cap')?.focus(), 60) },
+  /* 하루 카드 */
+  cardopen(b) { S.f.card = b.dataset.v; paint(); $('#card-' + b.dataset.v)?.scrollIntoView?.({ block: 'nearest' }) },
+  async card(b) { const { v, x } = b.dataset, c = cards().find(k => k.id === v); S.f.said = v; S.f.card = ''; const r = push({ type: 'card', ref: v, of: c.ref ?? '', kind: c.kind, value: x, text: '' }); paint(); $('#card-' + v)?.scrollIntoView?.({ block: 'start' }); const got = await r; paint(); if (!got.saved) told(got, '') },
+  async cardback(b) { const v = b.dataset.v, L = pending('card').filter(e => e.ref === v); S.f.card = v; S.f.said = ''; for (const e of L) await undo(e.id); paint(); toast('다시 고를 수 있어요') },
+  async changeback(b) { told(await push({ type: 'change.undo', ref: b.dataset.v }), '되돌릴게요'); paint() },
+  wide() { S.f.wide = !S.f.wide; $('.stage')?.classList.toggle('wide', S.f.wide) },
+  replay() { const f = $('#stage'); if (f) f.replaceWith(Object.assign(f.cloneNode(), {})) },
+  write() { if (!['today', 'inbox'].includes(S.route)) go('today'); setTimeout(() => $('#cap')?.focus(), 60) },
   open(b) { const id = b.dataset.v; S.open.has(id) ? S.open.delete(id) : S.open.add(id); redraw(b.closest('article'), id) },
   fix(b) { main.querySelectorAll('form[data-form=fix]').forEach(f => f.remove()); delete S.draft.fix; S.f.fix = S.f.fix === b.dataset.v ? '' : b.dataset.v; redraw(b.closest('article'), b.dataset.v); $('#fix')?.focus() },
   copy(b) { copy(b.dataset.v, '기록 번호를 복사했어요') },
@@ -66,7 +85,7 @@ const DO = {
   src(b) { S.f.src = S.f.src === b.dataset.v ? '' : b.dataset.v; paint(); main.querySelector(`[data-do=src][data-v="${CSS.escape(b.dataset.v)}"]`)?.scrollIntoView?.({ block: 'nearest' }) },
   /* 북마크 */
   markfind() { S.draft.mq = S.draft.q ?? ''; S.f.mg = ''; go('marks') },
-  async markread(b) { const x = M.X.marks.find(k => k.u === b.dataset.v); const r = await push({ type: 'capture', kind: '자료', text: `${x.t}\n${x.u}`, why: '', project: '', link: x.u }); part('#marks', M.marksList()); $('#side').innerHTML = V.menu(); told(r, '다음 정리 때 본문을 읽고 노트로 만들게요') },
+  async markread(b) { const x = M.X.marks.find(k => k.u === b.dataset.v); const r = await push({ type: 'capture', kind: '자료', text: `${x.t}\n${x.u}`, why: '', project: '', link: x.u }); part('#marks', M.marksList()); $('#side').innerHTML = H.menu(); told(r, '다음 정리 때 본문을 읽고 노트로 만들게요') },
   shelfopen() { M.X.open = true; paint({ jump: true }); more('shelf') },
   shelfclose() { M.X.open = false; M.X.f = {}; paint({ jump: true }) },
   shelfpick(b) { const { k, v } = b.dataset; M.X.f = { ...M.X.f, [k]: M.X.f[k] === v ? '' : v, more: undefined }; paint() },
@@ -110,7 +129,7 @@ const DO = {
   async trailkeep() { const A = S.ai.trail; const r = await push({ type: 'capture', kind: '인사이트', text: `${A.text}\n\n함께 본 노트: ${A.titles.join(', ')}`, why: '노트를 이어 읽으며 Claude가 찾은 아이디어' }); A.done = false; paint(); told(r, '인사이트로 저장했어요') },
   async cellask() { const [m, f] = S.f.cell.split('|'); const A = (S.ai.cell = { k: S.f.cell, text: '' }); paint(); try { A.text = (await ask(cellPrompt(S.M.find(x => x.name === m), f), {})).text } catch (x) { A.text = sorry(x); A.failed = true } if (S.route === 'map' && S.ai.cell === A) paint() },
   async linkno(b) { const [x, y] = b.dataset.v.split(' '); if (x.startsWith('h-new-')) { await editFresh(x, v => ({ ...v, links: v.links.filter(l => l.id !== y) })); paint(); return toast('연결을 삭제했어요') } const r = await push({ type: 'link.no', ref: b.dataset.v }); paint(); told(r, '연결을 삭제했어요') },
-  async keepso(b) { const [x, y] = b.dataset.v.split(' '); const l = links().find(k => k.a === x && k.b === y); if (!l) return; told(await push({ type: 'todo.add', text: l.so, horizon: '언젠가' }), '할 일의 "언젠가"에 추가했어요'); $('#side').innerHTML = V.menu() },
+  async keepso(b) { const [x, y] = b.dataset.v.split(' '); const l = links().find(k => k.a === x && k.b === y); if (!l) return; told(await push({ type: 'todo.add', text: l.so, horizon: '언젠가' }), '할 일의 "언젠가"에 추가했어요'); $('#side').innerHTML = H.menu() },
   async notefix(b) { const text = (S.draft['note-why'] ?? '').trim(); if (!text) return $('#note-why').focus(); const r = await push({ type: 'fix', ref: b.dataset.v, text }); if (r.saved || r.kept) clear('note-why'); told(r, '수정 요청을 보냈어요') },
   async notedrop(b) { if (b.dataset.v.startsWith('h-new-')) { await editFresh(b.dataset.v, () => ({ skip: '노트를 삭제했어요.' })); go('notes'); return toast('노트를 삭제했어요') } const r = await push({ type: 'note.drop', ref: b.dataset.v, text: (S.draft['note-why'] ?? '').trim() }); clear('note-why'); go('notes'); told(r, '노트를 삭제했어요') },
   /* 그림 */
@@ -139,7 +158,7 @@ const DO = {
 }
 const editFresh = (id, f) => { const e = S.pend.find(x => 'h-new-' + x.id === id); return e && save(e.type === 'capture' ? { ...e, note: f(e.note) } : { ...e, value: f(e.value) }) }
 /** 정리 결과가 나오면 화면에 반영한다. 글을 쓰는 중이면 왼쪽 메뉴와 결과 부분만 바꾼다 */
-function sortPaint(say) { if (say) toast(say); const f = document.activeElement; if (main.contains(f) && f.matches('textarea,input') && $('#fresh')) { $('#fresh').innerHTML = freshRows(); $('#side').innerHTML = V.menu() } else if (['today', 'inbox', 'notes'].includes(S.route)) paint(); else $('#side').innerHTML = V.menu() }
+function sortPaint(say) { if (say) toast(say); const f = document.activeElement; if (main.contains(f) && f.matches('textarea,input') && $('#fresh')) { $('#fresh').innerHTML = freshRows(); $('#side').innerHTML = H.menu() } else if (['today', 'inbox', 'notes'].includes(S.route)) paint(); else $('#side').innerHTML = H.menu() }
 const nap = ms => new Promise(r => setTimeout(r, ms))
 async function put(path, d) { for (let i = 0; ; i++) { try { return await S.db.doc(path).set(d) } catch (x) { if (x?.code === 'quota_exceeded' || i >= 3) throw x; await nap(600 * 2 ** i) } } }
 const ownWords = () => (S.draft.holdw ?? '').split(',').map(x => x.trim()).filter(x => x.length > 1)
@@ -185,6 +204,7 @@ const FORM = {
     try { await W.link(i.value); i.value = ''; S.keySay = ''; location.reload() } catch (x) { b.disabled = false; say(W.bad(x)) }
   },
   capture() { const text = (S.draft.cap ?? '').trim(); if (!text) return $('#cap').focus(); const link = text.match(/https?:\/\/\S+/)?.[0] ?? '', kind = S.draft.kind || '', project = S.draft.proj || '', why = (S.draft.why ?? '').trim(); S.draft.kind = ''; S.draft.proj = ''; return send(kind === '할 일' ? { type: 'todo.add', text, project, horizon: '이번 주' } : { type: 'capture', text, kind, why, project, link }, 'cap', '저장했어요') },
+  async cardsay(f) { const v = f.dataset.v, id = 'say-' + v, text = (S.draft[id] ?? '').trim(); if (!text) return $('#' + CSS.escape(id)).focus(); const e = pending('card').filter(x => x.ref === v).at(-1); clear(id); S.f.said = ''; if (e) await save({ ...e, text }); paint(); toast('의견을 남겼어요') },
   todo() { const text = (S.draft.todo ?? '').trim(); return text ? send({ type: 'todo.add', text, horizon: S.draft.hor || '이번 주' }, 'todo', '추가했어요') : $('#todo').focus() },
   answer(f) { const text = (S.draft.ans ?? '').trim(); return text ? send({ type: 'answer', ref: f.dataset.v, ask: f.dataset.ask, text }, 'ans', '답변을 저장했어요') : $('#ans').focus() },
   fix(f) { const text = (S.draft.fix ?? '').trim(); if (!text) return $('#fix').focus(); S.f.fix = ''; return send({ type: 'fix', ref: f.dataset.v, text }, 'fix', '수정 요청을 보냈어요') }
@@ -198,7 +218,7 @@ B.setup([
   { name: 'point', on: () => S.route === 'graph' && !!S.g.sel, close: () => DO.gclose() },
   { name: 'cell', on: () => S.route === 'map' && !!S.f.cell, close: () => { S.f.cell = ''; paint() } },
   { name: 'use', on: () => S.route === 'use' && !!S.f.use, close: () => { S.f.use = ''; paint() } },
-  { name: 'menu', on: () => document.body.classList.contains('open'), close: () => DO.menu() }])
+  { name: 'wide', on: () => S.route.startsWith('d-') && !!S.f.wide, close: () => DO.wide() }])
 window.addEventListener('popstate', e => B.popped(e))
 const running = new Set()
 function act(b) { const k = [b.dataset.do, b.dataset.v, b.dataset.x, b.dataset.k].join('|'); if (running.has(k)) return; const r = DO[b.dataset.do]?.(b); B.sync(); if (r?.finally) { running.add(k); return r.finally(() => running.delete(k)) } }
@@ -221,7 +241,7 @@ document.addEventListener('change', async e => {
 })
 for (const n of ['dragover', 'dragleave', 'drop']) document.addEventListener(n, e => { if (S.route !== 'import') return; const d = $('#drop'); if (n !== 'dragleave') e.preventDefault(); d?.classList.toggle('over', n === 'dragover'); if (n === 'drop' && e.dataTransfer?.files?.length) takeFiles([...e.dataTransfer.files]) })
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); go('find'); setTimeout(() => $('#q')?.focus(), 40) } else if (e.altKey && e.code === 'KeyN') { e.preventDefault(); DO.write() } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && e.target.closest?.('form[data-form]')) { e.preventDefault(); FORM[e.target.closest('form').dataset.form]?.(e.target.closest('form')) } else if (e.key === 'Escape' && document.body.classList.contains('open')) { DO.menu(); B.sync() }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); go('find'); setTimeout(() => $('#q')?.focus(), 40) } else if (e.altKey && e.code === 'KeyN') { e.preventDefault(); DO.write() } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && e.target.closest?.('form[data-form]')) { e.preventDefault(); FORM[e.target.closest('form').dataset.form]?.(e.target.closest('form')) } else if (e.key === 'Escape' && S.f.wide) { DO.wide(); B.sync() }
 })
 document.addEventListener('pointermove', G.overMap)
 document.addEventListener('keydown', e => { const b = e.target.closest?.('svg [role=button]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(b) } })
@@ -229,16 +249,17 @@ let size = 0; window.addEventListener('resize', () => { clearTimeout(size); size
 window.addEventListener('hashchange', () => { route(); main.focus({ preventScroll: true }) })
 
 /* 저장 공간과 Claude에 연결한다. 둘 다 없어도 기록은 읽을 수 있다 */
-const setMode = m => { S.mode = m; part('#state', V.state()) }
+const tellState = () => { for (const e of document.querySelectorAll('[data-state]')) e.innerHTML = V.state() }
+const setMode = m => { S.mode = m; tellState() }
 /** 저장된 기록이 바뀔 때마다 화면에 반영한다 */
 function hear(db, on, bad) {
-  db.collection('events').where('done', '==', false).onSnapshot(snap => { on(); const sig = () => S.pend.map(e => e.id + (e.note || e.reply || e.value ? '+' : '')).join(' '); const was = sig(); merge(snap.docs.map(d => ({ ...d.data(), id: d.id }))); if (S.mode !== 'on') { setMode('on'); if (waiting()) flush() } if (sig() !== was && !S.busy) { const f = document.activeElement; if (main.contains(f) && f.matches('input:not([type=checkbox]),textarea')) $('#side').innerHTML = V.menu(); else paint() } }, bad)
+  db.collection('events').where('done', '==', false).onSnapshot(snap => { on(); const sig = () => S.pend.map(e => e.id + (e.note || e.reply || e.value ? '+' : '')).join(' '); const was = sig(); merge(snap.docs.map(d => ({ ...d.data(), id: d.id }))); if (S.mode !== 'on') { setMode('on'); if (waiting()) flush() } if (sig() !== was && !S.busy) { const f = document.activeElement; if (main.contains(f) && f.matches('input:not([type=checkbox]),textarea')) $('#side').innerHTML = H.menu(); else paint() } }, bad)
 }
 /** 홈 화면에 설치한 앱: 기록을 깃허브에 저장한다. Claude는 부르지 않는다 */
 function connectWeb() {
-  const db = (S.db = W.webDb({ onCode: c => { if (S.net === c) return; S.net = c; part('#state', V.state()) } })); hear(db, () => {}, () => setMode('off'))
-  const again = async () => { if (!(await db.pull()) && waiting()) await flush(); part('#state', V.state()) }
-  W.watch({ db, onBack: again, onNew: k => { const e = $('#news'); if (!e) return; e.querySelector('span').textContent = k === 'notes' ? '새로 정리한 노트가 있어요.' : '새 버전이 나왔어요.'; e.hidden = false } }); W.installer(x => { S.install = x; $('#side').innerHTML = V.menu() })
+  const db = (S.db = W.webDb({ onCode: c => { if (S.net === c) return; S.net = c; tellState() } })); hear(db, () => {}, () => setMode('off'))
+  const again = async () => { if (!(await db.pull()) && waiting()) await flush(); tellState() }
+  W.watch({ db, onBack: again, onNew: k => { const e = $('#news'); if (!e) return; e.querySelector('span').textContent = k === 'notes' ? '새로 정리한 노트가 있어요.' : '새 버전이 나왔어요.'; e.hidden = false } }); W.installer(x => { S.install = x; $('#side').innerHTML = H.menu(); if (S.route === 'more') paint() })
 }
 /** 키는 있지만 노트를 받지 못했을 때 */
 function again(say) { document.body.classList.add('locked'); main.innerHTML = `<div class="narrow"><h1>노트를 열지 못했어요</h1><p class="note" style="margin:8px 0 16px">${esc(say)}</p>${V.btn('다시 열기', 'data-do="reload"', { main: true })}</div>` }
@@ -247,14 +268,14 @@ function lock(say = '') { S.keySay = say; document.body.classList.add('locked');
 async function connect() {
   if (S.demo) return setMode('off'); if (S.web) return connectWeb(); const c = window.claude; if (!c?.use) return setMode('off')
   c.use('sample').then(s => { S.sample = s }, () => {})
-  c.use('desktop').then(async d => { if (!d?.fs && (await d?.install?.state?.()) === 'available') { S.install = d.install; $('#side').innerHTML = V.menu() } }).catch(() => {})
+  c.use('desktop').then(async d => { if (!d?.fs && (await d?.install?.state?.()) === 'available') { S.install = d.install; $('#side').innerHTML = H.menu() } }).catch(() => {})
   const db = await c.use('db').catch(() => null); if (!db) return setMode('off'); S.db = db; const slow = setTimeout(() => S.mode === 'wait' && setMode('off'), 10000)
   db.collection('imports').onSnapshot(snap => { S.imports = Object.fromEntries(snap.docs.map(d => [d.id, d.data()])); const f = document.activeElement; if (S.route === 'import' && !S.imp.sending && !S.imp.busy && !(main.contains(f) && f.matches('input,textarea'))) paint() }, x => console.warn('가져온 자료 목록에 연결할 수 없음', x?.code))
   hear(db, () => clearTimeout(slow), x => { clearTimeout(slow); console.warn('저장 공간에 연결할 수 없음', x?.code); S.db = null; setMode('off') })
 }
 async function start(hot = {}) {
   S.web = W.isWeb(); S.demo = S.web && W.demo()
-  for (const [b, i] of [['[data-go=today]', 'sun'], ['[data-go=find]', 'search'], ['[data-do=write]', 'plus'], ['[data-go=notes]', 'brain'], ['[data-do=menu]', 'menu']]) $('#bar ' + b).insertAdjacentHTML('afterbegin', ic(i))
+  for (const [b, i] of [['[data-go=today]', 'sun'], ['[data-go=work]', 'rocket'], ['[data-do=write]', 'plus'], ['[data-go=find]', 'search'], ['[data-go=more]', 'ellipsis']]) $('#bar ' + b).insertAdjacentHTML('afterbegin', ic(i))
   if (S.web) { W.serve(); if (window.top !== window.self) return void ($('#wait').textContent = '이 앱은 다른 페이지 안에서 열 수 없어요.'); if (!S.demo && !W.saved()) return lock() }
   try { load(...(await (S.web && !S.demo ? W.open() : Promise.all(['main.json', 'ledger.json', 'refs.json', 'thoughts.json'].map(file))))) } catch (x) { if (S.web) { console.warn('노트를 열지 못함', x?.code ?? x?.message); return ['offline', 'busy', 'unavailable'].includes(x?.code) ? again(W.bad(x)) : lock(W.bad(x)) } console.error(x); $('#wait').textContent = '기록을 불러오지 못했어요. 페이지를 다시 열어 주세요.'; return }
   if (S.D.shelf) Q = await import('./shelf.js').catch(x => { console.warn('따로 둔 북마크를 열 수 없음', x?.message); S.D.shelf = 0; return null })

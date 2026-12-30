@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>굽은 길 산책 지도</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#10231c;touch-action:none;font:600 16px/1.5 system-ui,sans-serif}canvas{display:block;width:100%;height:100%}p{position:fixed;inset:auto 0 18px;margin:0;text-align:center;color:#d9e8df;pointer-events:none}</style></head><body><canvas id="c"></canvas><p id="t">화면을 누르고 있으면 걸어요</p><script>
+var c=document.getElementById('c'),x=c.getContext('2d'),t=document.getElementById('t'),go=false,s=0,W,H,d;
+function size(){d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}addEventListener('resize',size);size();
+var seed=7;function r(){seed=(seed*16807)%2147483647;return seed/2147483647}
+var P=[[0,0]],a=-1.57,turns=[];for(var i=1;i<1400;i++){if(i%70===0){turns.push(i);a+=(r()<.5?-1:1)*(.8+r()*.7)}var q=P[i-1];P.push([q[0]+Math.cos(a)*6,q[1]+Math.sin(a)*6])}
+var T=[];for(i=0;i<500;i++){var k=P[Math.floor(r()*1399)],b=r()*6.3,l=46+r()*150;T.push([k[0]+Math.cos(b)*l,k[1]+Math.sin(b)*l,6+r()*13,r()])}
+function hold(v){return function(e){e.preventDefault();go=v}}addEventListener('pointerdown',hold(true));addEventListener('pointerup',hold(false));addEventListener('pointercancel',hold(false));
+function draw(){if(go&&s<1390)s+=.55;var n=Math.floor(s),p=P[n],next=turns.filter(function(k){return k>n})[0]||1399;x.fillStyle='#10231c';x.fillRect(0,0,W,H);x.save();x.translate(W/2-p[0],H*.62-p[1]);
+x.lineCap=x.lineJoin='round';x.strokeStyle='#caa97a';x.lineWidth=26;x.beginPath();for(var i=Math.max(0,n-120);i<=next;i++)x.lineTo(P[i][0],P[i][1]);x.stroke();x.strokeStyle='#e4cda3';x.lineWidth=15;x.stroke();
+T.forEach(function(k){var g=Math.hypot(k[0]-p[0],k[1]-p[1]);if(g>420)return;x.globalAlpha=Math.max(0,1-g/420);x.fillStyle=k[3]<.5?'#2f6b4f':'#3f8a63';x.beginPath();x.arc(k[0],k[1],k[2],0,7);x.fill()});x.globalAlpha=1;
+x.fillStyle='#f4efe2';x.beginPath();x.arc(p[0],p[1],8,0,7);x.fill();x.restore();var v=x.createRadialGradient(W/2,H*.62,70,W/2,H*.62,Math.max(W,H)*.62);v.addColorStop(0,'#10231c00');v.addColorStop(1,'#10231c');x.fillStyle=v;x.fillRect(0,0,W,H);
+var m=turns.filter(function(k){return k<=n}).length;if(m)t.textContent='모퉁이 '+m+'개를 지났어요';requestAnimationFrame(draw)}draw()
+</script></body></html>

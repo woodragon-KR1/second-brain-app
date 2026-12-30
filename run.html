@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>초안</title>
+</head>
+<body>
+<script>
+// 초안을 실행하는 틀. 앱 안의 막아 둔 창에서만 열리고, 인터넷에 연결할 수 없다.
+if (self.origin === 'null' && parent !== self) {
+  addEventListener('message', function on(e) { if (e.source !== parent || typeof e.data?.html !== 'string') return; removeEventListener('message', on); document.open(); document.write(e.data.html); document.close() })
+  parent.postMessage('sb-ready', '*')
+} else document.body.textContent = '이 페이지는 앱 안에서만 열려요.'
+</script>
+</body>
+</html>

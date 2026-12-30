@@ -1,9 +1,10 @@
 // 화면마다 그리는 함수. 모두 글자열(HTML)을 돌려주고, 들어온 값은 esc()를 거친다.
-import { S, answer, book, day, esc, ic, ideas, insights, local, look, notes, pending, safeUrl, sayEv, thoughts, todos } from './store.js'
+import { S, answer, book, cards, day, esc, ic, ideas, insights, local, look, notes, safeUrl, sayEv, thoughts, todos } from './store.js'
 import { initial, marks } from './core/search.js'
 import { pickBrief } from './core/brief.js'
-import { askOfDay, card, ofMoves } from './notes.js'
-import { LATER, fresh, status, unsorted } from './organize.js'
+import { card, ofMoves } from './notes.js'
+import { LATER, status, unsorted } from './organize.js'
+import { cardBody, said } from './home.js'
 
 /* 작은 조각들 */
 const LV = { '본인 발언': 4, '직접 측정': 3, '경험': 3, '조사': 2, '추정': 1 }
@@ -45,23 +46,11 @@ export function farPair(seed) {
 }
 export const daySeed = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) * 7
 
-/* 오늘 */
-const hello = () => { const h = new Date().getHours(); return h < 5 ? '늦은 시간까지 수고 많으세요' : h < 11 ? '좋은 아침이에요' : h < 17 ? '좋은 오후예요' : '좋은 저녁이에요' }
+/* 새 기록 */
 export function composer() {
   const link = /^\s*https?:\/\/\S+\s*$/.test(S.draft.cap ?? '')
   return `<form class="composer" data-form="capture"><textarea id="cap" rows="2" placeholder="메모, 링크, 할 일, 질문을 자유롭게 적어 주세요" aria-label="새 기록"></textarea><input id="why" ${link ? '' : 'hidden'} placeholder="저장한 이유나 마음에 든 점 (선택)" aria-label="저장한 이유">
   <div class="row"><div class="row">${pick('kind', [['', '자동 분류'], ['메모', '메모'], ['인사이트', '인사이트'], ['자료', '자료'], ['할 일', '할 일'], ['질문', '질문']], S.draft.kind ?? '', '종류')}${pick('proj', [['', '프로젝트 없음'], ...S.D.books.filter(b => !b.own).map(b => [b.id, b.name])], S.draft.proj ?? '', '프로젝트')}</div><button class="btn main">저장</button></div></form>`
-}
-export function today() {
-  const w = S.D.weeks[0]; const a = answer('week:' + w.week); const f = farPair(daySeed()); const [x, y] = [S.P.get(f.a), S.P.get(f.b)]
-  // 한 줄 전체가 버튼이다. 넓은 화면에서는 오른쪽에 할 일을 적고, 휴대폰에서는 화살표만 둔다
-  const it = (icon, small, b, act, to) => `<button class="it" ${to}>${ic(icon)}<span><small>${esc(small)}</small><b>${esc(b)}</b></span><i class="btn">${act}</i>${ic('chevron-right')}</button>`
-  return `<div class="narrow"><p class="hello" role="heading" aria-level="1">${hello()}</p>${composer()}${fresh()}<div class="today">
-  ${it('calendar-days', '이번 주 교훈', bold(w.lesson).replace(/\.$/, ''), '요약 보기', 'data-go="week"')}
-  ${a ? it('circle-check', '이번 주 질문에 답했어요', a.text.split('\n')[0].slice(0, 70), '답변 보기', 'data-go="week"') : it('message-circle-question', '이번 주 질문', bold(w.ask), '답하기', 'data-go="week"')}
-  ${it('shuffle', '오늘 조합해 볼 원리', `${x.title} + ${y.title}`, '조합하기', `data-do="pair" data-a="${x.slug}" data-b="${y.slug}"`)}
-  ${(l => (l ? it('link', '노트에서 나온 제안', l.so, '노트 보기', `data-go="${l.a}"`) : ''))(askOfDay(daySeed()))}
-  ${it('layers', '작업 시작 전 확인', '프로젝트에서 이미 결정한 내용과 교훈을 모아 봐요', '프로젝트 선택', 'data-go="books"')}</div></div>`
 }
 
 /* 찾기 */
@@ -111,7 +100,7 @@ export function weave() {
   const { a, b, out } = S.weave; const A = S.P.get(a), B = S.P.get(b); const P = S.D.principles; const opts = [['', '원리 선택'], ...P.map(p => [p.slug, p.title])]
   const card = (p, id, cur) => `<div class="lift">${pick(id, opts, cur, '원리')}${p ? `<p class="lead" style="font-size:18px;margin:4px 0 10px">${esc(p.line)}</p><p class="note">${esc(p.how)}</p>` : '<p class="note">조합할 원리를 선택해 주세요.</p>'}</div>`
   const ks = [...(A?.knobs ?? []), ...(B?.knobs ?? [])]; const I = ideas().filter(i => i.stage !== '폐기')
-  return `<div class="page">${top('아이디어 만들기', '원리 두 개를 조합해요. 파라미터를 양 극단까지 바꿔 보고 균형점을 찾아요.', btn('무작위 조합', 'data-do="shuffle"', { icon: 'shuffle' }))}<div class="pickers">${card(A, 'wa', a)}<span>${ic('plus')}</span>${card(B, 'wb', b)}</div>
+  return `<div class="page">${top('직접 조합하기', '원리 두 개를 골라 아이디어를 만들어요. 파라미터를 양 극단까지 바꿔 보고 균형점을 찾아요.', btn('무작위 조합', 'data-do="shuffle"', { icon: 'shuffle' }))}<div class="pickers">${card(A, 'wa', a)}<span>${ic('plus')}</span>${card(B, 'wb', b)}</div>
   ${A && B && a !== b ? `${head('파라미터 조절', '선택 사항이에요. 바꾼 값만 아이디어에 반영해요')}<div class="cols"><div>${ks.filter((_, i) => i % 2 === 0).map(k => knob({ ...k, v: S.weave.v[k.name] ?? 50 }, { slug: 'w-' })).join('')}</div><div>${ks.filter((_, i) => i % 2).map(k => knob({ ...k, v: S.weave.v[k.name] ?? 50 }, { slug: 'w-' })).join('')}</div></div>
   <div class="row gap"><input class="field" id="want" placeholder="어디에 쓸 아이디어인가요? 예: 짧은 웹 게임 (선택)" aria-label="활용할 곳" style="flex:1 1 320px">${btn(S.busy === 'weave' ? '만드는 중' : out ? '다시 만들기' : 'Claude와 아이디어 만들기', `data-do="imagine"${S.busy ? ' disabled' : ''}`, { main: !out, icon: 'sparkles' })}</div><p class="note" id="weave-say" role="status" style="margin-top:8px">${esc(S.weave.say ?? '')}</p>` : ''}
   ${out ? `<div class="lift on gap">${board({ ...out.view }, { draft: true })}</div>` : ''}
@@ -127,16 +116,10 @@ export function board(i, { draft = false } = {}) {
   ${k ? `${head(draft || i.stage === '초안' ? '첫 프로토타입' : '킥오프')}<dl>${cell('첫 프로토타입', k.first)}${cell('확인 방법', k.see)}${cell('중단 기준', k.stop)}${k.have?.length ? `<dt>활용할 자산</dt><dd>${k.have.map(h => `${esc(h.text)} ${idBtn(h.id)}`).join('<br>')}</dd>` : ''}${cell('배포할 곳', k.where)}${cell('비용', k.cost)}${cell('리스크', k.worry)}</dl>` : ''}`
 }
 export function idea(slug) {
-  const i = ideas().find(x => x.slug === slug); if (!i) return gone(); const go = i.kickoff && !['진행', '폐기'].includes(i.stage)
+  const i = ideas().find(x => x.slug === slug); if (!i) return gone(); const c = cards().find(x => x.ref === slug), off = ['보류', '폐기'].includes(i.stage), can = !i.fresh && !['진행', '완료'].includes(i.stage)
   return `<div class="page"><div class="row" style="margin-bottom:10px">${stage(i)}<span class="note">${day(i.date)}</span></div>${board(i)}
-  <div class="gap lift"><h2>${i.stage === '진행' ? '진행하기로 한 아이디어예요' : '이 아이디어를 어떻게 할까요?'}</h2><p class="note">${i.stage === '진행' ? '다음 정리 때 Claude가 첫 프로토타입 작업을 시작해요. 바로 시작하려면 아래 내용을 복사해서 Claude에게 보내 주세요.' : '진행을 누르면 다음 정리 때 Claude가 첫 프로토타입을 만들기 시작해요. 공개하거나 돈이 드는 일은 따로 물어봐요.'}</p>${i.reason ? `<p class="more">${esc(i.reason)}</p>` : ''}
-  <div class="row" style="margin-top:14px"><input class="field" id="stage-why" placeholder="이유 (선택)" aria-label="이유" style="flex:1 1 220px;min-height:36px;padding:6px 14px;border-radius:10px">${go ? btn('진행', `data-do="stage" data-v="${esc(i.slug)}" data-x="진행"`, { main: true }) : ''}${i.stage !== '보류' ? btn('보류', `data-do="stage" data-v="${esc(i.slug)}" data-x="보류"`) : btn('다시 검토', `data-do="stage" data-v="${esc(i.slug)}" data-x="${i.kickoff ? '킥오프' : '초안'}"`)}${i.stage !== '폐기' ? btn('폐기', `data-do="stage" data-v="${esc(i.slug)}" data-x="폐기"`) : ''}${btn('Claude에게 보낼 내용 복사', `data-do="copyidea" data-v="${esc(i.slug)}"`, { icon: 'copy' })}</div></div></div>`
-}
-export function kickoff() {
-  const I = ideas(); const g = s => I.filter(i => i.stage === s); const card = (i, n) => `<section class="lift${n === 0 ? ' on' : ''}" style="margin-top:14px"><div class="row">${n === 0 ? '<span class="pill good">추천</span>' : ''}${i.fresh ? '<span class="pill">저장 전</span>' : ''}</div><h1 style="margin:6px 0 4px">${esc(i.title)}</h1><p>${esc(i.line)}</p>${n === 0 && i.push ? `<p class="more">${esc(i.push)}</p>` : ''}<dl style="margin:14px 0"><dt>첫 프로토타입</dt><dd>${esc(i.kickoff?.first)}</dd><dt>중단 기준</dt><dd>${esc(i.kickoff?.stop)}</dd><dt>배포할 곳</dt><dd>${esc(i.kickoff?.where)}</dd></dl><div class="row">${btn('자세히 보기', `data-go="i-${esc(i.slug)}"`, { main: n === 0 })}</div></section>`
-  const rows = L => `<div class="list">${L.map(i => `<button data-go="i-${esc(i.slug)}"><b>${esc(i.title)} ${stage(i)}</b><p>${esc(i.line)}</p></button>`).join('')}</div>`
-  const K = g('킥오프').sort((a, b) => !!b.push - !!a.push)
-  return `<div class="narrow">${top('킥오프 제안', '쌓인 기록을 바탕으로 제안하는 새 프로젝트예요. 직접 진행을 눌러야 시작해요.')}${K.map(card).join('') || '<p class="note">지금은 제안이 없어요. 아이디어를 만들어 두면 매주 하나를 골라 프로토타입 계획과 함께 제안해요.</p>'}${g('진행').length ? head('진행 중') + rows(g('진행')) : ''}${g('초안').length ? head('아이디어 초안') + rows(g('초안')) : ''}${g('보류').length ? head('보류') + rows(g('보류')) : ''}</div>`
+  ${c ? `<section class="deck solo gap"><article class="c ${c.value ? 'did' : 'on'}">${c.value ? said(c) : `<h2>이 아이디어를 어떻게 할까요?</h2>${cardBody(c, { full: true })}`}</article></section>` : ''}
+  <div class="gap">${i.reason ? `<p class="more">${esc(i.reason)}</p>` : ''}<div class="row">${!c && can ? off ? btn('다시 검토', `data-do="stage" data-v="${esc(i.slug)}" data-x="구상"`) : btn('접어 두기', `data-do="stage" data-v="${esc(i.slug)}" data-x="보류"`) : ''}${btn('Claude에게 보낼 내용 복사', `data-do="copyidea" data-v="${esc(i.slug)}"`, { icon: 'copy' })}</div></div></div>`
 }
 
 /* 백과사전 */
@@ -189,7 +172,7 @@ export function entry(id) {
 }
 
 /* 프로젝트 */
-export const books = () => `<div class="narrow">${top('프로젝트', '프로젝트를 선택하면 작업을 시작하기 전에 확인할 내용을 보여 줘요.')}<div class="list">${[...S.D.books].sort((a, b) => a.own - b.own || b.last.localeCompare(a.last)).map(b => `<button data-go="b-${b.id}"><span class="side"><b>${esc(b.name)}</b><small>기록 ${b.n}개, 최근 ${day(b.last)}</small></span></button>`).join('')}</div></div>`
+export const books = () => `<div class="narrow">${top('저장소별 기록', '프로젝트를 선택하면 작업을 시작하기 전에 확인할 내용을 보여 줘요.')}<div class="list">${[...S.D.books].sort((a, b) => a.own - b.own || b.last.localeCompare(a.last)).map(b => `<button data-go="b-${b.id}"><span class="side"><b>${esc(b.name)}</b><small>기록 ${b.n}개, 최근 ${day(b.last)}</small></span></button>`).join('')}</div></div>`
 export const briefOf = id => pickBrief(id, { about: S.draft['about-' + id] ?? '', entries: S.L, hide: new Set(book(id).hide) })
 export function project(id) {
   const b = S.D.books.find(x => x.id === id); if (!b) return gone()
@@ -208,14 +191,7 @@ export function inbox() {
 }
 export const gone = () => `<div class="narrow"><h1>페이지를 찾을 수 없어요</h1><p class="note" style="margin:8px 0 16px">이름이 바뀌었거나 삭제된 페이지예요.</p>${btn('검색하기', 'data-go="find"')}</div>`
 
-/* 왼쪽 메뉴 */
-export function menu() {
-  const r = S.route; const it = (go, icon, label, n = '') => `<button data-go="${go}"${r === go || (go === 'wiki' && /^(p-|t-|topics|index|taste|use$)/.test(r)) || (go === 'weave' && /^i-/.test(r)) || (go === 'ledger' && /^e-/.test(r)) || (go === 'notes' && /^(h-|graph$|map$|links$)/.test(r)) || (go === 'refs' && r === 'marks') ? ' aria-current="page"' : ''}>${ic(icon)}<span>${esc(label)}</span>${n !== '' ? `<i>${n}</i>` : ''}</button>`
-  const P = S.D.books.filter(b => !b.own).sort((a, b) => b.last.localeCompare(a.last)).slice(0, 4); const n = pending('capture').length + S.D.notes.filter(x => x.sorted === '정리 전').length; const w = insights().filter(i => i.verdict === '제안').length; const k = ideas().filter(i => i.stage === '킥오프').length
-  return `<button class="write" data-do="write">${ic('plus')}<span>새 기록</span></button>${it('today', 'sun', '홈')}${it('find', 'search', '검색', 'Ctrl K')}${it('week', 'calendar-days', '주간 요약')}${it('todo', 'list-checks', '할 일')}${it('insights', 'lightbulb', '인사이트', w || '')}
-  <h2>아이디어</h2>${it('weave', 'shuffle', '아이디어 만들기')}${it('kickoff', 'rocket', '킥오프 제안', k || '')}<h2>프로젝트</h2>${P.map(b => it('b-' + b.id, b.icon ?? 'folder', b.name)).join('')}${it('books', 'ellipsis', '전체 보기')}
-  <div class="foot"><div></div>${it('wiki', 'book-open', '위키')}${it('notes', 'brain', '노트', thoughts().length)}${it('refs', 'bookmark', '레퍼런스', S.R.length)}${it('ledger', 'library', '원장', S.L.length)}${it('inbox', 'inbox', '메모함', n || '')}${it('import', 'upload', '가져오기')}${it('status', 'layers', '자료 현황')}${S.D.shelf ? it('shelf', 'archive', '따로 둔 북마크') : ''}${S.web ? it('device', 'link', '이 기기 연결') : ''}${S.install ? `<button data-do="install">${ic('monitor-down')}<span>${S.web ? '홈 화면에 추가' : 'PC 앱으로 설치'}</span></button>` : ''}<p class="state" id="state">${state()}</p></div>`
-}
+/* 저장 상태 */
 const NET = { offline: '인터넷이 끊겼어요. 적은 내용은 이 기기에 저장돼요', login: '깃허브 키가 끝났어요. 이 기기에만 저장돼요.', setup: '이 키로는 저장할 수 없어요. 이 기기에만 저장돼요.', full: '정리하지 않은 메모가 너무 많아요. 이 기기에만 저장돼요', busy: '깃허브가 잠시 막고 있어요. 이 기기에 저장돼요', unavailable: '깃허브에 연결하지 못했어요. 이 기기에 저장돼요' }
 export const state = () => S.demo ? `${ic('layers')}<span>지어낸 예시 자료예요. 적은 내용은 저장되지 않아요.</span>` : S.web ? `${ic(S.net ? 'triangle-alert' : 'git-branch')}<span>${['login', 'setup'].includes(S.net) ? `${NET[S.net]} <button class="id" data-do="relogin">키 바꾸기</button>` : S.net ? NET[S.net] : S.mode === 'on' ? `메모는 깃허브에 저장돼요. 마지막 정리 ${day(S.D.built)}` : '깃허브에 연결하는 중'}</span>` :
   `${ic(S.mode === 'on' ? 'git-branch' : 'refresh-cw')}<span>${S.mode === 'on' ? `마지막 정리 ${day(S.D.built)}` : S.mode === 'wait' ? '저장 공간에 연결하는 중' : '이 기기에만 저장돼요'}</span>`

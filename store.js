@@ -2,7 +2,7 @@
 import { ICONS } from './icons.js'
 import { buildIndex, search } from './core/search.js'
 
-export const S = { D: null, L: [], R: [], E: new Map(), P: new Map(), ix: null, T: [], K: [], M: [], done: new Set(), trail: [], imports: {}, imp: { files: [], pick: new Set(), tab: 'go' }, pend: [], mode: 'wait', web: false, net: '', db: null, sample: null, route: 'today', open: new Set(), draft: {}, f: {}, weave: { a: '', b: '', v: {}, out: null }, g: { field: '', sel: null, near: [], at: 0 }, ai: {}, busy: '', docs: [], sorting: new Set(), failed: {}, job: null }
+export const S = { D: null, L: [], R: [], E: new Map(), P: new Map(), ix: null, T: [], K: [], M: [], done: new Set(), trail: [], imports: {}, imp: { files: [], pick: new Set(), tab: 'go' }, pend: [], mode: 'wait', web: false, net: '', db: null, sample: null, route: 'today', open: new Set(), draft: {}, f: {}, weave: { a: '', b: '', v: {}, out: null }, g: { field: '', sel: null, near: [], at: 0 }, ai: {}, busy: '', art: {}, docs: [], sorting: new Set(), failed: {}, job: null }
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 export const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] ?? ''}</svg>`
@@ -51,6 +51,11 @@ export const fromBoard = (v, slug, at) => ({ slug, title: v.title, stage: '초�
 export const taste = () => S.D.taste.map(t => { const e = last('taste', t.name); return e ? { ...t, v: e.value, sure: true, fresh: true } : t })
 export const notes = () => [...pending('capture').concat(pending('fix')).map(e => ({ id: e.id, kind: e.type === 'fix' ? '수정 요청' : e.kind || '메모', created: e.at, text: e.text, why: e.why, link: e.link, ref: e.ref, sorted: '정리 전', fresh: true, ev: e.type === 'capture' ? e : null })), ...S.D.notes].sort((a, b) => String(b.created).localeCompare(String(a.created)))
 export const answer = ref => last('answer', ref)
+/** 하루 카드. 아직 저장하지 않은 답도 함께 보여 준다 */
+export const cards = () => (S.D.cards ?? []).map(c => { const e = last('card', c.id), d = S.D.work?.find(w => w.slug === c.ref)?.draft; return { ...c, draft: d, ...(e ? { value: e.value, text: e.text ?? '', fresh: !!e.value } : {}) } })
+/** 프로젝트가 어느 단계인지. 방금 고른 답을 먼저 반영한다 */
+const AFTER = { idea: { yes: { step: 2, say: '초안을 만들 차례예요' }, no: { stop: true, say: '방금 접었어요' }, more: { say: '자료를 더 찾을 차례예요' } }, draft: { yes: { step: 4, say: 'PC로 옮길 차례예요' }, no: { stop: true, say: '방금 접었어요' }, more: { step: 2, say: '초안을 고칠 차례예요' } } }
+export const work = () => { const C = new Map(cards().filter(c => c.ref && c.fresh).map(c => [c.ref, c])); return (S.D.work ?? []).map(w => { const c = C.get(w.slug); return c ? { ...w, ...AFTER[c.kind]?.[c.value] } : w }) }
 /* 노트와 노트 연결. 삭제한 것은 깃허브에 반영하기 전에도 바로 숨긴다 */
 const toThought = (ev, v, src) => ({ id: 'h-new-' + ev.id, ev: ev.id, fresh: true, kind: src.kind, from: src.from, url: src.url ?? '', date: src.date, depth: '본문', title: v.title, line: v.line, fields: v.fields, goal: v.goal, how: v.how, moves: v.moves, keys: v.keys, batch: src.batch ?? '', think: v.think, mine: src.mine ?? '', pairs: v.pair?.text ? [v.pair] : [], doubts: v.doubt ? [v.doubt] : [], links: v.links ?? [] })
 /** 화면에서 바로 정리한 노트. 다음 정리 때 깃허브로 옮긴다 */

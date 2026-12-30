@@ -36,6 +36,9 @@ async function take(h, sha) {
 /** 메뉴를 열 때만 읽는 자료. 따로 둔 목록은 기기에 남기지 않는다 */
 export async function file(f) { const sha = localStorage.getItem('sb.head'), was = await kept(sha, f); if (was) return JSON.parse(was); const t = await hub(saved()).file(f, sha); if (f !== 'shelf.json') await keep(sha, f, t); return JSON.parse(t) }
 
+/** 초안 파일처럼 글자 그대로 쓰는 자료 */
+export async function text(f) { const sha = localStorage.getItem('sb.head'), was = await kept(sha, f); if (was != null) return was; const t = await hub(saved()).file(f, sha); await keep(sha, f, t); return t }
+
 /** 화면이 쓰는 저장 공간과 같은 모양으로 감싼다. 짧은 시간에 여러 번 저장하면 한 번에 보낸다 */
 export function webDb({ onCode = () => {} } = {}) {
   const h = hub(saved()); let rows = [], bag = FRESH(), wait = [], timer = 0, line = Promise.resolve(); const subs = []; const docs = () => ({ docs: rows.map(e => ({ id: e.id, exists: true, data: () => e })) }), tell = () => subs.forEach(f => f(docs()))

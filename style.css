@@ -35,15 +35,16 @@ main:focus { outline: 0 }
 #side button:hover { background: var(--hover) }
 #side button[aria-current] { background: var(--hover); font-weight: 600 }
 #side button:hover i, #side button[aria-current] i { color: var(--soft) }
-#side [data-go=books] { color: var(--soft) }
 #side button[aria-current] svg { color: var(--ink) }
 #side .write { background: var(--card); border: 1px solid var(--line); min-height: 38px; font-weight: 600; margin-bottom: 11px }
 #side h2 { font-size: 12.5px; font-weight: 500; color: var(--faint); padding: 14px 10px 5px }
 #side .foot { margin-top: auto; padding-top: 14px }
 #side .foot div { border-top: 1px solid var(--line); margin: 0 8px 10px }
-#side .state { font-size: 12.5px; color: var(--faint); padding: 10px 10px 4px; display: flex; gap: 8px; align-items: center }
-#side .state svg { width: 14px; height: 14px }
-#bar, #shade { display: none }
+.state { font-size: 13px; color: var(--faint); display: flex; gap: 8px; align-items: center }
+.state svg { width: 14px; height: 14px }
+#side .state { font-size: 12.5px; padding: 10px 10px 4px }
+#side .state span { white-space: normal }
+#bar { display: none }
 
 /* 본문 */
 #main { flex: 1; height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 36px 48px 80px; scrollbar-gutter: stable }
@@ -89,8 +90,86 @@ select.btn { field-sizing: content; appearance: none; padding-inline-end: 32px; 
 .ask.job .field { padding-inline: 78px 44px }
 .ask.job > svg { inset-inline: auto 16px }
 
-/* 오늘 */
-.hello { font: 400 32px/1.35 var(--serif); text-align: center; margin: 9vh 0 28px }
+/* 홈 */
+.hello { font: 400 30px/1.35 var(--serif); margin: 2vh 0 2px }
+.count { color: var(--soft); margin: 0 0 20px }
+.home > .state { margin: -10px 0 16px; color: var(--warn) }
+.jot { margin-top: 30px }
+
+/* 하루 카드: 한 장만 펼치고 나머지는 아래에 겹쳐 둔다 */
+.deck { display: grid }
+.c { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px 20px; scroll-margin-top: 10px }
+.c + .c { margin-top: -18px; padding-top: 34px }
+.c.on { z-index: 1; box-shadow: 0 8px 26px light-dark(#1419161a, #0005) }
+.c + .c.on { padding-top: 18px; margin-top: -14px }
+.c:not(.on) { background: var(--side) }
+.c small { display: flex; align-items: center; gap: 7px; font-size: 13.5px; color: var(--soft) }
+.c small svg { width: 16px; height: 16px }
+.c h2 { font-size: 16px; margin-top: 3px }
+.c.on > h2 { font-size: 21px; line-height: 1.38; letter-spacing: -.01em; margin: 6px 0 6px }
+.c > button { display: block; width: 100%; padding-inline-end: 30px; margin: -8px 0; padding-block: 8px; border-radius: 10px }
+.c > button > svg { position: absolute; inset-inline-end: 20px; bottom: 24px; color: var(--faint) }
+.c > button:hover h2 { color: var(--pine) }
+.c .say { font-size: 15.5px }
+.shot { display: block; position: relative; width: 100%; aspect-ratio: 16 / 9; margin: 14px 0 0; border-radius: 14px; overflow: hidden; background: var(--hover) }
+.shot img { display: block; width: 100%; height: 100%; object-fit: cover }
+.shot .btn { position: absolute; inset: auto 10px 10px auto; background: var(--card) }
+.peek { display: block; width: 100%; margin: 14px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--side) }
+.peek q { display: block; font: 400 16px/1.75 var(--serif); quotes: none; margin-bottom: 6px }
+.facts { margin-top: 14px; display: grid; gap: 7px; font-size: 14.5px }
+.facts b { font-weight: 500; color: var(--soft); margin-inline-end: 9px }
+.facts .id { font-size: 14px; text-align: start; margin-inline-end: 12px }
+.picks { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; margin-top: 18px }
+.picks .btn { min-height: 48px; font-size: 15.5px; border-radius: 13px }
+.picks + .note { margin-top: 9px; font-size: 13.5px }
+.said p { display: flex; gap: 8px; align-items: flex-start; margin-top: 5px; color: var(--soft); font-size: 14.5px }
+.said p svg { color: var(--pine); margin-top: 3px }
+.said p span { flex: 1 }
+.said b { color: var(--ink); margin-inline-end: 8px }
+.said .id { padding-top: 2px }
+.said .mine { font-family: var(--serif); color: var(--ink); padding-inline-start: 26px }
+.said form { margin-top: 10px; flex-wrap: nowrap }
+.said .field { min-height: 44px; padding: 8px 14px; border-radius: 12px; font-size: 15px }
+.said .btn { min-height: 44px }
+.deck.none { border: 1px dashed var(--line); border-radius: 20px; padding: 24px 20px; text-align: center }
+.over { text-align: center; margin-top: 14px }
+.solo { margin-top: 26px }
+
+/* 지금 만드는 것: 다섯 단계 중 어디인지 막대 하나로 보여 준다 */
+.home .made { margin-top: 8px }
+.steps, .track5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px }
+.steps { font-size: 12.5px; color: var(--faint); margin-bottom: 2px }
+.w { display: block; width: 100%; padding: 12px 0 14px; border-top: 1px solid var(--line) }
+.w .nm { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 14px }
+.w b { font-size: 16px; font-weight: 600 }
+.w small { font-size: 13.5px; color: var(--soft); flex: none }
+.w:hover b { color: var(--pine) }
+.track5 { margin-top: 9px }
+.track5 i { height: 6px; border-radius: 3px; background: var(--hover) }
+.track5 .past { background: light-dark(#A9CDBB, #3E6B58) }
+.track5 .now { background: var(--pine) }
+
+/* 더 보기 */
+.all h2 { font-size: 14px; font-weight: 500; color: var(--soft); margin: 24px 0 8px }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.tiles button { display: flex; align-items: center; gap: 11px; min-height: 52px; padding: 0 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--card); font-size: 15px }
+.tiles button:hover { background: var(--hover) }
+.tiles svg { color: var(--soft) }
+.tiles span { flex: 1 }
+.tiles i { font-style: normal; font-size: 13px; color: var(--faint) }
+.all > .state { margin-top: 26px }
+
+/* 초안 */
+.stage { position: relative }
+.stage iframe { display: block; width: 100%; height: min(66vh, 620px); border: 1px solid var(--line); border-radius: 16px; background: var(--side) }
+.stage > .btn { display: none }
+.stage.wide { position: fixed; inset: 0; z-index: 8; background: var(--bg) }
+.stage.wide iframe { height: 100%; border: 0; border-radius: 0 }
+.stage.wide > .btn { display: inline-flex; position: absolute; inset: 12px 12px auto auto }
+.big { display: block; max-width: 100%; margin: 0 auto; border-radius: 16px }
+.read { font: 400 17.5px/1.95 var(--serif); padding: 4px 0 }
+.read p + p { margin-top: 1.1em }
+.read h2 { font: 700 18px/1.5 var(--sans); margin: 1.9em 0 .7em }
 .composer { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 4px 14px light-dark(#1419160f, #0003); padding: 14px }
 .composer textarea { width: 100%; border: 0; background: none; resize: none; padding: 6px 8px 12px; font-size: 16px; line-height: 1.6; min-height: 66px; outline: 0; field-sizing: content; max-height: 40vh }
 .composer:focus-within { border-color: var(--pine) }
@@ -98,7 +177,7 @@ select.btn { field-sizing: content; appearance: none; padding-inline-end: 32px; 
 .composer .row { justify-content: space-between }
 .composer .row > .btn.main { margin-inline-start: auto }
 .composer ::placeholder { color: var(--faint) }
-.today { margin-top: 44px }
+.today { margin-top: 30px }
 .it { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 0 14px; align-items: center; width: 100%; padding: 16px 0 }
 .it + .it { background: linear-gradient(var(--line), var(--line)) 34px 0 / 100% 1px no-repeat }
 .it > svg { color: var(--soft); align-self: start; margin-top: 2px }
@@ -245,19 +324,15 @@ dt { color: var(--soft); font-size: 14px; padding-top: 1px } dd { margin: 0 }
   #bar button { flex: 1; display: grid; justify-items: center; align-content: center; gap: 3px; border-radius: 10px; font-size: 12px; line-height: 1.3; color: var(--soft); -webkit-tap-highlight-color: transparent }
   #bar svg { width: 22px; height: 22px }
   #bar button:focus-visible { outline-offset: -3px }
-  #bar [aria-current], #bar [aria-expanded=true] { color: var(--ink); font-weight: 600 }
+  #bar [aria-current] { color: var(--ink); font-weight: 600 }
   #bar .new { color: var(--pine); font-weight: 600 }
-  /* 나머지 메뉴는 아래에서 두 줄로 올라온다. 아래쪽 메뉴에 있는 것은 뺀다 */
-  #side { position: fixed; inset: auto 0 var(--nav); width: 100%; height: auto; max-height: calc(100% - var(--nav) - 40px); z-index: 6; padding: 14px 10px 6px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; gap: 0 4px; border-radius: 18px 18px 0 0; border-top: 1px solid var(--line); overscroll-behavior: contain; visibility: hidden; transform: translateY(calc(100% + var(--nav))); transition: transform .2s, visibility .2s }
-  #side button { min-height: 46px; font-size: 15px }
-  #side > .write, #side > [data-go=today], #side > [data-go=find], #side [data-go=notes] { display: none }
-  #side .foot { display: contents }
-  #side h2, #side .foot div, #side .state { grid-column: 1 / -1 }
-  #side h2 { padding: 10px 10px 2px } #side .foot div { margin: 8px }
-  .open #side { transform: none; visibility: visible }
-  .open #shade { display: block; position: fixed; inset: 0 0 var(--nav); background: #0008; z-index: 5 }
+  #side { display: none }
   #main { scrollbar-gutter: auto; padding: 18px 18px 32px; width: 100%; height: auto; flex: 1 }
-  .hello { font-size: 23px; margin: 10px 0 16px }
+  .hello { font-size: 24px; margin: 4px 0 0 } .count { margin-bottom: 14px }
+  .c { padding: 16px 16px 18px } .c > button > svg { inset-inline-end: 16px }
+  .jot { margin-top: 22px }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .w .nm { flex-direction: column }
   .composer { padding: 10px } .composer textarea { padding: 6px 8px 8px; min-height: 60px }
   .cols, .vs, .pickers { grid-template-columns: minmax(0, 1fr) }
   .cols > div + div > .head:first-child { margin-top: 34px }
@@ -273,7 +348,6 @@ dt { color: var(--soft); font-size: 14px; padding-top: 1px } dd { margin: 0 }
   .five div { grid-template-columns: 62px minmax(0, 1fr) }
   .list .side { flex-direction: column; gap: 8px }
   .lift { padding: 18px }
-  #side .write { min-height: 44px }
   .top > .row { max-width: 100%; flex: 0 1 auto }
   #toast { inset: auto 14px calc(var(--nav) + 14px); width: fit-content; max-width: none; margin-inline: auto; transform: translateY(20px) } #toast.on { transform: none }
   #news { inset: auto 12px calc(var(--nav) + 12px); width: auto; max-width: none; transform: none; justify-content: space-between }
