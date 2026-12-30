@@ -13,14 +13,50 @@
    "n": 3,
    "last": "2026-01-02",
    "hide": []
+  },
+  {
+   "id": "bread",
+   "name": "주말 빵 굽기",
+   "icon": "folder",
+   "own": false,
+   "n": 1,
+   "last": "2026-01-02",
+   "hide": []
+  },
+  {
+   "id": "walk",
+   "name": "동네 산책 지도 만들기",
+   "icon": "folder",
+   "own": false,
+   "n": 2,
+   "last": "2026-01-02",
+   "hide": []
+  },
+  {
+   "id": "song",
+   "name": "돌림노래 연습",
+   "icon": "folder",
+   "own": false,
+   "n": 1,
+   "last": "2026-01-02",
+   "hide": []
+  },
+  {
+   "id": "yard",
+   "name": "작은 마당 돌보기",
+   "icon": "folder",
+   "own": false,
+   "n": 1,
+   "last": "2026-01-02",
+   "hide": []
   }
  ],
  "walls": [],
  "check": {
   "date": "2026-01-02",
-  "entries": 3,
-  "sources": 3,
-  "ok": 3,
+  "entries": 8,
+  "sources": 8,
+  "ok": 8,
   "moved": 0,
   "gone": 0,
   "unread": 0
@@ -33,7 +69,12 @@
    "ids": [
     "demo-aaaa2",
     "demo-bbbb3",
-    "demo-cccc4"
+    "demo-cccc4",
+    "bread-dddd5",
+    "walk-eeee6",
+    "walk-ffff7",
+    "song-gggg8",
+    "yard-hhhh9"
    ]
   }
  ],
@@ -51,6 +92,14 @@
     {
      "id": "demo-aaaa2",
      "text": "메모는 저장한 날에 한 번 다시 읽는다"
+    },
+    {
+     "id": "walk-eeee6",
+     "text": "산책 길은 돌아오는 길을 다르게 잡는다"
+    },
+    {
+     "id": "song-gggg8",
+     "text": "후렴은 두 번째부터 화음을 넣는다"
     }
    ],
    "fields": [
@@ -91,6 +140,14 @@
     {
      "id": "demo-bbbb3",
      "text": "버튼 이름은 누르면 일어나는 일로 적는다"
+    },
+    {
+     "id": "bread-dddd5",
+     "text": "반죽은 부피가 아니라 온도로 때를 정한다"
+    },
+    {
+     "id": "yard-hhhh9",
+     "text": "빗물은 화단을 한 번 지나가게 한다"
     }
    ],
    "fields": [
@@ -131,6 +188,14 @@
     {
      "id": "demo-cccc4",
      "text": "그림을 먼저 보고 숫자를 확인한다"
+    },
+    {
+     "id": "walk-ffff7",
+     "text": "표지판은 갈림길보다 열 걸음 앞에 둔다"
+    },
+    {
+     "id": "walk-eeee6",
+     "text": "산책 길은 돌아오는 길을 다르게 잡는다"
     }
    ],
    "fields": [
