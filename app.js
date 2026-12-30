@@ -25,7 +25,7 @@ function paint({ jump = false } = {}) {
   const f = document.activeElement, box = f?.closest?.('#main,#side'); const sel = !box || f === main ? '' : f.id ? '#' + CSS.escape(f.id) : Object.entries(f.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join(''); const keep = sel ? { sel, box, a: f.selectionStart, b: f.selectionEnd } : null
   const y = main.scrollTop, tx = main.querySelector('.tabs')?.scrollLeft
   main.innerHTML = render(S.route); $('#side').innerHTML = V.menu(); fill(); main.scrollTop = jump ? 0 : y
-  const t = main.querySelector('h1,[role=heading]')?.textContent ?? '세컨드 브레인'; $('#bar-title').textContent = S.route === 'today' ? '세컨드 브레인' : t
+  for (const b of document.querySelectorAll('#bar [data-go]')) b.dataset.go === S.route || (b.dataset.go === 'notes' && /^(h-|graph$|map$|links$)/.test(S.route)) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')
   const tabs = main.querySelector('.tabs'); if (tabs && tx) tabs.scrollLeft = tx
   if (keep) { const e = keep.box.querySelector(keep.sel); if (e) { e.focus({ preventScroll: true }); try { if (keep.a != null) e.setSelectionRange(keep.a, keep.b) } catch {} } }
 }
@@ -39,9 +39,9 @@ const seen = {}; let back = true
 /** 연결된 노트로 이동하면 지금까지 본 노트 목록에 더하고, 다른 화면에서 들어오면 목록을 새로 시작한다 */
 function walk(r) { if (!r.startsWith('h-')) return; const old = back ? seen[r]?.trail : null; if (old?.includes(r)) { S.trail = old.slice(0, old.indexOf(r) + 1); return } const i = S.trail.indexOf(r); if (i >= 0) S.trail = S.trail.slice(0, i + 1); else S.trail = S.f.step === r && S.trail.length ? [...S.trail, r].slice(-8) : [r]; S.f.step = '' }
 const go = r => { back = false; const same = location.hash.slice(1) === encodeURI(r) || location.hash.slice(1) === r; if (same || B.swap('#' + r)) return route(); location.hash = r }
-function route() { const was = back; let r = 'today'; try { r = decodeURIComponent(location.hash.slice(1)) || 'today' } catch {} seen[S.route] = { y: main.scrollTop, more: S.f.more, trail: [...S.trail] }; if (r !== S.route) { S.f.more = back ? seen[r]?.more : undefined; S.f.fix = '' } walk(r); S.route = r; if (r !== 'shelf') { M.X.open = false; M.X.f = {} } document.body.classList.remove('open'); $('[data-do=menu]').setAttribute('aria-expanded', 'false'); paint({ jump: true }); if (back && seen[r]) main.scrollTop = seen[r].y; back = true; if (r === 'marks') more('marks'); B.sync(was) }
+function route() { const was = back; let r = 'today'; try { r = decodeURIComponent(location.hash.slice(1)) || 'today' } catch {} seen[S.route] = { y: main.scrollTop, more: S.f.more, trail: [...S.trail] }; if (r !== S.route) { S.f.more = back ? seen[r]?.more : undefined; S.f.fix = '' } walk(r); S.route = r; if (r !== 'shelf') { M.X.open = false; M.X.f = {} } document.body.classList.remove('open'); $('#bar [data-do=menu]').setAttribute('aria-expanded', 'false'); paint({ jump: true }); if (back && seen[r]) main.scrollTop = seen[r].y; back = true; if (r === 'marks') more('marks'); B.sync(was) }
 /** 메뉴를 열 때만 읽는 자료를 불러온다 */
-const file = f => S.web ? W.file(f) : fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json() })
+const file = f => S.web && !S.demo ? W.file(f) : fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json() })
 const more = k => M.need(k, file, () => { if (S.route === k) paint() })
 async function copy(t, ok) {
   try { await navigator.clipboard.writeText(t); return toast(ok) } catch {}
@@ -52,8 +52,8 @@ const briefText = id => { const a = S.draft['about-' + id]?.trim(); return [`# �
 const ideaText = i => [`# ${i.title}`, '', i.line, '', `핵심 질문: ${i.ask}`, '', '## 파라미터 (0은 왼쪽, 100은 오른쪽)', ...i.knobs.map(k => `- ${k.name}: ${k.a} ↔ ${k.b} | 대중 ${k.pop}, 개성 ${k.own}${k.mine != null ? `, 내 선택 ${k.mine}` : ''}${k.why ? ` | ${k.why}` : ''}`), '', '## 균형점', `- 대중: ${i.balance.pop}`, `- 개성: ${i.balance.own}`, `- 이유: ${i.balance.why}`, '', ...(i.kickoff ? ['## 첫 프로토타입', i.kickoff.first, '', `확인 방법: ${i.kickoff.see ?? ''}`, `중단 기준: ${i.kickoff.stop ?? ''}`, `배포할 곳: ${i.kickoff.where ?? ''}`, ''] : []), '## 근거가 된 기록', ...i.records.map(r => S.E.get(r.id)).filter(Boolean).map(e => `- ${e.claim} (${e.id})`), '', '첫 프로토타입만 만들어 주세요. 공개하거나 돈이 드는 일은 먼저 물어봐 주세요.'].join('\n')
 
 const DO = {
-  menu() { const on = document.body.classList.toggle('open'); $('[data-do=menu]').setAttribute('aria-expanded', on); if (on) setTimeout(() => $('#side button').focus(), 60); else $('[data-do=menu]').focus() },
-  write() { document.body.classList.remove('open'); $('[data-do=menu]').setAttribute('aria-expanded', 'false'); if (!['today', 'inbox'].includes(S.route)) go('today'); setTimeout(() => $('#cap')?.focus(), 60) },
+  menu() { const on = document.body.classList.toggle('open'); $('#bar [data-do=menu]').setAttribute('aria-expanded', on); if (on) setTimeout(() => ([...document.querySelectorAll('#side button')].find(b => b.offsetParent) ?? $('#side button')).focus({ preventScroll: true }), 60); else $('#bar [data-do=menu]').focus() },
+  write() { document.body.classList.remove('open'); $('#bar [data-do=menu]').setAttribute('aria-expanded', 'false'); if (!['today', 'inbox'].includes(S.route)) go('today'); setTimeout(() => $('#cap')?.focus(), 60) },
   open(b) { const id = b.dataset.v; S.open.has(id) ? S.open.delete(id) : S.open.add(id); redraw(b.closest('article'), id) },
   fix(b) { main.querySelectorAll('form[data-form=fix]').forEach(f => f.remove()); delete S.draft.fix; S.f.fix = S.f.fix === b.dataset.v ? '' : b.dataset.v; redraw(b.closest('article'), b.dataset.v); $('#fix')?.focus() },
   copy(b) { copy(b.dataset.v, '기록 번호를 복사했어요') },
@@ -202,7 +202,7 @@ B.setup([
 window.addEventListener('popstate', e => B.popped(e))
 const running = new Set()
 function act(b) { const k = [b.dataset.do, b.dataset.v, b.dataset.x, b.dataset.k].join('|'); if (running.has(k)) return; const r = DO[b.dataset.do]?.(b); B.sync(); if (r?.finally) { running.add(k); return r.finally(() => running.delete(k)) } }
-document.addEventListener('click', e => { if (e.target.closest('#notemap') && !e.target.closest('[data-do]')) { G.tapMap(e); return B.sync() } const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); return go(g.dataset.go) } const b = e.target.closest('[data-do]'); if (b && b.type !== 'checkbox' && !b.disabled) { e.preventDefault(); return act(b) } })
+document.addEventListener('click', e => { if (e.target.closest('#notemap') && !e.target.closest('[data-do]')) { G.tapMap(e); return B.sync() } const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(g.dataset.go); if (g.dataset.go === 'find' && g.closest('#bar') && !S.draft.q) $('#q')?.focus(); return } const b = e.target.closest('[data-do]'); if (b && b.type !== 'checkbox' && !b.disabled) { e.preventDefault(); return act(b) } })
 document.addEventListener('submit', e => { e.preventDefault(); FORM[e.target.dataset.form]?.(e.target) })
 let late; document.addEventListener('input', e => {
   const t = e.target; if (ID.test(t.id)) { S.draft[t.id] = t.value; clearTimeout(late); late = setTimeout(saveDraft, 300) }
@@ -245,7 +245,7 @@ function again(say) { document.body.classList.add('locked'); main.innerHTML = `<
 /** 키를 넣기 전에는 메뉴 없이 연결 화면만 보여 준다 */
 function lock(say = '') { S.keySay = say; document.body.classList.add('locked'); main.innerHTML = locked(); if (say) $('#ghkey')?.focus() }
 async function connect() {
-  if (S.web) return connectWeb(); const c = window.claude; if (!c?.use) return setMode('off')
+  if (S.demo) return setMode('off'); if (S.web) return connectWeb(); const c = window.claude; if (!c?.use) return setMode('off')
   c.use('sample').then(s => { S.sample = s }, () => {})
   c.use('desktop').then(async d => { if (!d?.fs && (await d?.install?.state?.()) === 'available') { S.install = d.install; $('#side').innerHTML = V.menu() } }).catch(() => {})
   const db = await c.use('db').catch(() => null); if (!db) return setMode('off'); S.db = db; const slow = setTimeout(() => S.mode === 'wait' && setMode('off'), 10000)
@@ -253,13 +253,13 @@ async function connect() {
   hear(db, () => clearTimeout(slow), x => { clearTimeout(slow); console.warn('저장 공간에 연결할 수 없음', x?.code); S.db = null; setMode('off') })
 }
 async function start(hot = {}) {
-  S.web = W.isWeb()
-  for (const [b, i] of [['[data-do=menu]', 'menu'], ['#bar [data-go=find]', 'search'], ['#bar [data-do=write]', 'plus']]) $(b).innerHTML = ic(i)
-  if (S.web) { W.serve(); if (window.top !== window.self) return void ($('#wait').textContent = '이 앱은 다른 페이지 안에서 열 수 없어요.'); if (!W.saved()) return lock() }
-  try { load(...(await (S.web ? W.open() : Promise.all(['main.json', 'ledger.json', 'refs.json', 'thoughts.json'].map(file))))) } catch (x) { if (S.web) { console.warn('노트를 열지 못함', x?.code ?? x?.message); return ['offline', 'busy', 'unavailable'].includes(x?.code) ? again(W.bad(x)) : lock(W.bad(x)) } console.error(x); $('#wait').textContent = '기록을 불러오지 못했어요. 페이지를 다시 열어 주세요.'; return }
+  S.web = W.isWeb(); S.demo = S.web && W.demo()
+  for (const [b, i] of [['[data-go=today]', 'sun'], ['[data-go=find]', 'search'], ['[data-do=write]', 'plus'], ['[data-go=notes]', 'brain'], ['[data-do=menu]', 'menu']]) $('#bar ' + b).insertAdjacentHTML('afterbegin', ic(i))
+  if (S.web) { W.serve(); if (window.top !== window.self) return void ($('#wait').textContent = '이 앱은 다른 페이지 안에서 열 수 없어요.'); if (!S.demo && !W.saved()) return lock() }
+  try { load(...(await (S.web && !S.demo ? W.open() : Promise.all(['main.json', 'ledger.json', 'refs.json', 'thoughts.json'].map(file))))) } catch (x) { if (S.web) { console.warn('노트를 열지 못함', x?.code ?? x?.message); return ['offline', 'busy', 'unavailable'].includes(x?.code) ? again(W.bad(x)) : lock(W.bad(x)) } console.error(x); $('#wait').textContent = '기록을 불러오지 못했어요. 페이지를 다시 열어 주세요.'; return }
   if (S.D.shelf) Q = await import('./shelf.js').catch(x => { console.warn('따로 둔 북마크를 열 수 없음', x?.message); S.D.shelf = 0; return null })
   try { S.draft = JSON.parse(localStorage.getItem('sb.draft') || '{}') } catch {} if (hot.draft) S.draft = hot.draft; if (hot.weave) S.weave = hot.weave; if (hot.f) S.f = hot.f; if (hot.open) S.open = new Set(hot.open)
-  if (S.web) { const x = W.shared(); if (x) { S.draft.cap = [S.draft.cap, x.text].filter(Boolean).join('\n'); setTimeout(() => $('#cap')?.focus(), 300) } }
+  if (S.web && !S.demo) { const x = W.shared(); if (x) { S.draft.cap = [S.draft.cap, x.text].filter(Boolean).join('\n'); setTimeout(() => $('#cap')?.focus(), 300) } }
   merge([]); if (!S.P.has(S.weave.a) || !S.P.has(S.weave.b)) { const f = V.farPair(V.daySeed()); S.weave = { a: f.a, b: f.b, v: {}, out: null } } route(); connect()
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {})

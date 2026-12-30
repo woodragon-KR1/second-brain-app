@@ -54,13 +54,14 @@ export function composer() {
 }
 export function today() {
   const w = S.D.weeks[0]; const a = answer('week:' + w.week); const f = farPair(daySeed()); const [x, y] = [S.P.get(f.a), S.P.get(f.b)]
-  const it = (icon, small, b, act) => `<div>${ic(icon)}<div><small>${esc(small)}</small><b>${esc(b)}</b></div>${act}</div>`
+  // 한 줄 전체가 버튼이다. 넓은 화면에서는 오른쪽에 할 일을 적고, 휴대폰에서는 화살표만 둔다
+  const it = (icon, small, b, act, to) => `<button class="it" ${to}>${ic(icon)}<span><small>${esc(small)}</small><b>${esc(b)}</b></span><i class="btn">${act}</i>${ic('chevron-right')}</button>`
   return `<div class="narrow"><p class="hello" role="heading" aria-level="1">${hello()}</p>${composer()}${fresh()}<div class="today">
-  ${it('calendar-days', '이번 주 교훈', bold(w.lesson).replace(/\.$/, ''), btn('요약 보기', 'data-go="week"'))}
-  ${a ? it('circle-check', '이번 주 질문에 답했어요', a.text.split('\n')[0].slice(0, 70), btn('답변 보기', 'data-go="week"')) : it('message-circle-question', '이번 주 질문', bold(w.ask), btn('답하기', 'data-go="week"'))}
-  ${it('shuffle', '오늘 조합해 볼 원리', `${x.title} + ${y.title}`, btn('조합하기', `data-do="pair" data-a="${x.slug}" data-b="${y.slug}"`))}
-  ${(l => (l ? it('link', '노트에서 나온 제안', l.so, btn('노트 보기', `data-go="${l.a}"`)) : ''))(askOfDay(daySeed()))}
-  ${it('layers', '작업 시작 전 확인', '프로젝트에서 이미 결정한 내용과 교훈을 모아 봐요', btn('프로젝트 선택', 'data-go="books"'))}</div></div>`
+  ${it('calendar-days', '이번 주 교훈', bold(w.lesson).replace(/\.$/, ''), '요약 보기', 'data-go="week"')}
+  ${a ? it('circle-check', '이번 주 질문에 답했어요', a.text.split('\n')[0].slice(0, 70), '답변 보기', 'data-go="week"') : it('message-circle-question', '이번 주 질문', bold(w.ask), '답하기', 'data-go="week"')}
+  ${it('shuffle', '오늘 조합해 볼 원리', `${x.title} + ${y.title}`, '조합하기', `data-do="pair" data-a="${x.slug}" data-b="${y.slug}"`)}
+  ${(l => (l ? it('link', '노트에서 나온 제안', l.so, '노트 보기', `data-go="${l.a}"`) : ''))(askOfDay(daySeed()))}
+  ${it('layers', '작업 시작 전 확인', '프로젝트에서 이미 결정한 내용과 교훈을 모아 봐요', '프로젝트 선택', 'data-go="books"')}</div></div>`
 }
 
 /* 찾기 */
@@ -216,5 +217,5 @@ export function menu() {
   <div class="foot"><div></div>${it('wiki', 'book-open', '위키')}${it('notes', 'brain', '노트', thoughts().length)}${it('refs', 'bookmark', '레퍼런스', S.R.length)}${it('ledger', 'library', '원장', S.L.length)}${it('inbox', 'inbox', '메모함', n || '')}${it('import', 'upload', '가져오기')}${it('status', 'layers', '자료 현황')}${S.D.shelf ? it('shelf', 'archive', '따로 둔 북마크') : ''}${S.web ? it('device', 'link', '이 기기 연결') : ''}${S.install ? `<button data-do="install">${ic('monitor-down')}<span>${S.web ? '홈 화면에 추가' : 'PC 앱으로 설치'}</span></button>` : ''}<p class="state" id="state">${state()}</p></div>`
 }
 const NET = { offline: '인터넷이 끊겼어요. 적은 내용은 이 기기에 저장돼요', login: '깃허브 키가 끝났어요. 이 기기에만 저장돼요.', setup: '이 키로는 저장할 수 없어요. 이 기기에만 저장돼요.', full: '정리하지 않은 메모가 너무 많아요. 이 기기에만 저장돼요', busy: '깃허브가 잠시 막고 있어요. 이 기기에 저장돼요', unavailable: '깃허브에 연결하지 못했어요. 이 기기에 저장돼요' }
-export const state = () => S.web ? `${ic(S.net ? 'triangle-alert' : 'git-branch')}<span>${['login', 'setup'].includes(S.net) ? `${NET[S.net]} <button class="id" data-do="relogin">키 바꾸기</button>` : S.net ? NET[S.net] : S.mode === 'on' ? `메모는 깃허브에 저장돼요. 마지막 정리 ${day(S.D.built)}` : '깃허브에 연결하는 중'}</span>` :
+export const state = () => S.demo ? `${ic('layers')}<span>지어낸 예시 자료예요. 적은 내용은 저장되지 않아요.</span>` : S.web ? `${ic(S.net ? 'triangle-alert' : 'git-branch')}<span>${['login', 'setup'].includes(S.net) ? `${NET[S.net]} <button class="id" data-do="relogin">키 바꾸기</button>` : S.net ? NET[S.net] : S.mode === 'on' ? `메모는 깃허브에 저장돼요. 마지막 정리 ${day(S.D.built)}` : '깃허브에 연결하는 중'}</span>` :
   `${ic(S.mode === 'on' ? 'git-branch' : 'refresh-cw')}<span>${S.mode === 'on' ? `마지막 정리 ${day(S.D.built)}` : S.mode === 'wait' ? '저장 공간에 연결하는 중' : '이 기기에만 저장돼요'}</span>`

@@ -1,0 +1,5 @@
+[
+{"id":"demo-aaaa2","book":"demo","kind":"결정","status":"유효","claim":"메모는 저장한 날에 한 번 다시 읽는다","scope":"","evidence":"경험","date":"2026-01-02","topics":["작업 방식"],"note":"","sources":[{"repo":"example","branch":"main","commit":"0000000","path":"README.md","line":1,"quote":"메모는 저장한 날에 한 번 다시 읽는다"}]},
+{"id":"demo-bbbb3","book":"demo","kind":"교훈","status":"유효","claim":"버튼 이름은 누르면 일어나는 일로 적는다","scope":"","evidence":"경험","date":"2026-01-02","topics":["작업 방식"],"note":"","sources":[{"repo":"example","branch":"main","commit":"0000000","path":"README.md","line":1,"quote":"버튼 이름은 누르면 일어나는 일로 적는다"}]},
+{"id":"demo-cccc4","book":"demo","kind":"교훈","status":"유효","claim":"그림을 먼저 보고 숫자를 확인한다","scope":"","evidence":"경험","date":"2026-01-02","topics":["작업 방식"],"note":"","sources":[{"repo":"example","branch":"main","commit":"0000000","path":"README.md","line":1,"quote":"그림을 먼저 보고 숫자를 확인한다"}]}
+]
