@@ -40,6 +40,8 @@ export function oneSide(items, bookOf) {
 
 /* 아직 깃허브에 저장하지 않은 기록을 함께 보여 준다 */
 export const pending = type => S.pend.filter(e => e.type === type && !S.D.applied.includes(e.id))
+/** 자동으로 만들기의 상태. 방금 누른 버튼을 먼저 반영한다: off 꺼짐, trial 작은 시험 중, tried 시험을 마침, on 켜짐 */
+export const auto = () => pending('auto').at(-1)?.value ?? S.D.auto?.on ?? 'off'
 const last = (type, ref) => pending(type).filter(e => e.ref === ref).at(-1)
 export const todos = () => [...S.D.todo.map(t => { const e = last('todo.done', t.id); return e ? { ...t, done: e.value !== false } : t }), ...pending('todo.add').map(e => ({ id: '', ev: e.id, title: e.text, horizon: e.horizon || '이번 주', due: '', done: false, fresh: true }))]
 export const insights = () => S.D.insights.map(i => { const e = last('verdict', i.id); return e ? { ...i, verdict: e.value, reason: e.text || '', fresh: true } : i })

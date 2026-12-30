@@ -1,6 +1,6 @@
 // 입력한 기록을 바로 정리한다. 메모를 저장하면 화면에서 요약, 키워드, 관련 노트까지 만들고, 깃허브에는 다음 정리 때 저장한다.
 // 링크는 화면에서 본문을 열 수 없어서 다음 정리 때 읽는다.
-import { S, esc, ic, look, pending, push, save, thoughts, undo } from './store.js'
+import { S, auto, esc, ic, look, pending, push, save, thoughts, undo } from './store.js'
 import { FIELDS, KINDS } from './core/weave.js'
 import { ask, askPrompt, notePrompt, pull, sorry } from './ask.js'
 
@@ -39,10 +39,10 @@ export async function organizeAll(paint) { for (const e of unsorted().slice(0, 1
 export function freshRows() {
   const L = pending('capture').filter(e => Date.now() - Date.parse(e.at) < 864e5).slice(-3).reverse(); if (!L.length) return ''
   const row = e => { const n = e.note; return n?.title ? `<article class="line"><button data-go="h-new-${esc(e.id)}"><b>${esc(n.title)}</b></button><p class="note">${esc(n.line)}</p><div class="meta"><span class="pill good">새 노트</span>${n.keys.slice(0, 4).map(k => `<span>${esc(k)}</span>`).join('')}${n.links.length ? `<span>연결 ${n.links.length}개</span>` : ''}</div></article>` : `<article class="line"><p>${esc(e.text.slice(0, 140))}</p>${status(e)}</article>` }
-  return `<div class="head"><h2>방금 저장한 기록</h2><small><button class="id" data-go="inbox">모두 보기</button></small></div>${L.map(row).join('')}${S.web ? `<p class="note">${LATER}</p>` : ''}`
+  return `<div class="head"><h2>방금 저장한 기록</h2><small><button class="id" data-go="inbox">모두 보기</button></small></div>${L.map(row).join('')}${S.web ? `<p class="note">${LATER()}</p>` : ''}`
 }
-/** 설치한 앱에서는 Claude를 부르지 않는다. 정리는 요청해야 시작한다 */
-export const LATER = 'Claude에게 “지금 정리해 줘”라고 말하면 깃허브에 모인 기록을 노트로 정리해요.'
+/** 설치한 앱에서는 Claude를 부르지 않는다. 자동으로 만들기를 켜면 저장한 기록을 깃허브에서 바로 정리한다 */
+export const LATER = () => (auto() === 'on' ? '저장한 기록은 몇 분 안에 노트로 정리돼요. 질문에는 답을 달아 드려요.' : '자동으로 만들기를 켜면 저장한 기록을 몇 분 안에 노트로 정리해요.')
 export const fresh = () => `<div id="fresh">${freshRows()}</div>`
 /** 메모함에 표시할 정리 상태 */
 export function status(e) {
@@ -50,8 +50,8 @@ export function status(e) {
   if (e.reply) return `<div class="quote"><p>${esc(e.reply).replace(/\*\*/g, '').replace(/\n+/g, '<br>')}</p><small class="note">Claude의 답변</small></div>`
   if (e.note?.skip) return `<p class="note">${esc(e.note.skip)}</p>`
   if (e.note) return `<p class="note">노트로 정리했어요: <button class="id" data-go="h-new-${esc(e.id)}">${esc(e.note.title)}</button></p>`
-  if (bare(e)) return '<p class="note">링크 본문은 다음 정리 때 읽어요.</p>'
-  if (S.web) return '<p class="note">아직 정리하지 않은 기록이에요.</p>'
+  if (bare(e)) return '<p class="note">링크는 본문을 읽고 노트로 정리해요.</p>'
+  if (S.web) return `<p class="note">${auto() === 'on' ? '곧 노트로 정리돼요.' : '아직 정리하지 않은 기록이에요.'}</p>`
   return `<p class="note">${esc(S.failed[e.id] ?? '아직 정리하지 않았어요.')} <button class="id" data-do="sort" data-v="${esc(e.id)}">지금 정리</button></p>`
 }
 

@@ -59,7 +59,7 @@ export function webDb({ onCode = () => {} } = {}) {
 export function watch({ db, onNew, onBack }) {
   const mine = tag().content; let at = Date.now(); const look = async () => { if (await db.fresh()) return onNew('notes'); try { const r = await fetch('./version.json', { cache: 'no-store' }); if (r.ok && (await r.json()).v !== mine) onNew('app') } catch {} }
   const back = () => { if (document.visibilityState !== 'visible' || Date.now() - at < 20000) return; at = Date.now(); look(); onBack() }
-  document.addEventListener('visibilitychange', back); window.addEventListener('online', () => onBack()); setInterval(() => { at = 0; back() }, 10 * 60000); setTimeout(look, 1500); return db
+  document.addEventListener('visibilitychange', back); window.addEventListener('online', () => onBack()); setInterval(() => { at = 0; back() }, 3 * 60000); setTimeout(look, 1500); return db
 }
 /** 설치 버튼을 누를 수 있게 되면 알려 준다 */
 export function installer(ready) {

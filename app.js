@@ -68,7 +68,10 @@ const DO = {
   /* 하루 카드 */
   cardopen(b) { S.f.card = b.dataset.v; paint(); $('#card-' + b.dataset.v)?.scrollIntoView?.({ block: 'nearest' }) },
   async card(b) { const { v, x } = b.dataset, c = cards().find(k => k.id === v); S.f.said = v; S.f.card = ''; const r = push({ type: 'card', ref: v, of: c.ref ?? '', kind: c.kind, value: x, text: '' }); paint(); $('#card-' + v)?.scrollIntoView?.({ block: 'start' }); const got = await r; paint(); if (!got.saved) told(got, '') },
-  async cardback(b) { const v = b.dataset.v, L = pending('card').filter(e => e.ref === v); S.f.card = v; S.f.said = ''; for (const e of L) await undo(e.id); paint(); toast('다시 고를 수 있어요') },
+  async cardback(b) { const v = b.dataset.v, L = pending('card').filter(e => e.ref === v); S.f.card = v; S.f.said = ''; for (const e of L) undo(e.id); if (S.web) push({ type: 'card', ref: v, value: '', text: '' }); paint(); toast('다시 고를 수 있어요') },
+  async auto(b) { const v = b.dataset.v, r = push({ type: 'auto', value: v }); paint({ jump: true }); told(await r, { trial: '시험을 시작할게요', on: '켰어요. 이제 이어서 만들게요', off: '멈췄어요' }[v]) },
+  sday(b) { S.f.sday = +b.dataset.v; paint() },
+  start(b) { copy(work().find(w => w.slug === b.dataset.v)?.start ?? '', '복사했어요. PC의 Claude Code에 붙여 넣으세요') },
   async changeback(b) { told(await push({ type: 'change.undo', ref: b.dataset.v }), '되돌릴게요'); paint() },
   wide() { S.f.wide = !S.f.wide; $('.stage')?.classList.toggle('wide', S.f.wide) },
   replay() { const f = $('#stage'); if (f) f.replaceWith(Object.assign(f.cloneNode(), {})) },
@@ -255,11 +258,14 @@ const setMode = m => { S.mode = m; tellState() }
 function hear(db, on, bad) {
   db.collection('events').where('done', '==', false).onSnapshot(snap => { on(); const sig = () => S.pend.map(e => e.id + (e.note || e.reply || e.value ? '+' : '')).join(' '); const was = sig(); merge(snap.docs.map(d => ({ ...d.data(), id: d.id }))); if (S.mode !== 'on') { setMode('on'); if (waiting()) flush() } if (sig() !== was && !S.busy) { const f = document.activeElement; if (main.contains(f) && f.matches('input:not([type=checkbox]),textarea')) $('#side').innerHTML = H.menu(); else paint() } }, bad)
 }
+/** 적고 있거나 조절하던 것이 없으면, 새로 정리한 노트를 조용히 화면에 반영한다 */
+const calm = () => { const f = document.activeElement; return !S.busy && !S.f.wide && !['import', 'weave', 'shelf', 'taste'].includes(S.route) && !/^d-/.test(S.route) && !(main.contains(f) && f.matches('input:not([type=checkbox]),textarea')) }
+async function renew() { try { load(...(await W.open())); S.art = {}; paint(); tellState() } catch (x) { console.warn('새 노트를 반영하지 못함', x?.message) } }
 /** 홈 화면에 설치한 앱: 기록을 깃허브에 저장한다. Claude는 부르지 않는다 */
 function connectWeb() {
   const db = (S.db = W.webDb({ onCode: c => { if (S.net === c) return; S.net = c; tellState() } })); hear(db, () => {}, () => setMode('off'))
   const again = async () => { if (!(await db.pull()) && waiting()) await flush(); tellState() }
-  W.watch({ db, onBack: again, onNew: k => { const e = $('#news'); if (!e) return; e.querySelector('span').textContent = k === 'notes' ? '새로 정리한 노트가 있어요.' : '새 버전이 나왔어요.'; e.hidden = false } }); W.installer(x => { S.install = x; $('#side').innerHTML = H.menu(); if (S.route === 'more') paint() })
+  W.watch({ db, onBack: again, onNew: k => { if (k === 'notes' && calm()) return renew(); const e = $('#news'); if (!e) return; e.querySelector('span').textContent = k === 'notes' ? '새로 정리한 노트가 있어요.' : '새 버전이 나왔어요.'; e.hidden = false } }); W.installer(x => { S.install = x; $('#side').innerHTML = H.menu(); if (S.route === 'more') paint() })
 }
 /** 키는 있지만 노트를 받지 못했을 때 */
 function again(say) { document.body.classList.add('locked'); main.innerHTML = `<div class="narrow"><h1>노트를 열지 못했어요</h1><p class="note" style="margin:8px 0 16px">${esc(say)}</p>${V.btn('다시 열기', 'data-do="reload"', { main: true })}</div>` }
@@ -278,6 +284,7 @@ async function start(hot = {}) {
   for (const [b, i] of [['[data-go=today]', 'sun'], ['[data-go=work]', 'rocket'], ['[data-do=write]', 'plus'], ['[data-go=find]', 'search'], ['[data-go=more]', 'ellipsis']]) $('#bar ' + b).insertAdjacentHTML('afterbegin', ic(i))
   if (S.web) { W.serve(); if (window.top !== window.self) return void ($('#wait').textContent = '이 앱은 다른 페이지 안에서 열 수 없어요.'); if (!S.demo && !W.saved()) return lock() }
   try { load(...(await (S.web && !S.demo ? W.open() : Promise.all(['main.json', 'ledger.json', 'refs.json', 'thoughts.json'].map(file))))) } catch (x) { if (S.web) { console.warn('노트를 열지 못함', x?.code ?? x?.message); return ['offline', 'busy', 'unavailable'].includes(x?.code) ? again(W.bad(x)) : lock(W.bad(x)) } console.error(x); $('#wait').textContent = '기록을 불러오지 못했어요. 페이지를 다시 열어 주세요.'; return }
+  if (S.demo) S.D.auto = { ...S.D.auto, on: new URLSearchParams(location.search).get('auto') ?? S.D.auto.on }
   if (S.D.shelf) Q = await import('./shelf.js').catch(x => { console.warn('따로 둔 북마크를 열 수 없음', x?.message); S.D.shelf = 0; return null })
   try { S.draft = JSON.parse(localStorage.getItem('sb.draft') || '{}') } catch {} if (hot.draft) S.draft = hot.draft; if (hot.weave) S.weave = hot.weave; if (hot.f) S.f = hot.f; if (hot.open) S.open = new Set(hot.open)
   if (S.web && !S.demo) { const x = W.shared(); if (x) { S.draft.cap = [S.draft.cap, x.text].filter(Boolean).join('\n'); setTimeout(() => $('#cap')?.focus(), 300) } }
