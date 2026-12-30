@@ -1,6 +1,6 @@
 // 노트와 가져오기 화면. 노트를 왜 연결했는지 글로 보여 준다. 지도는 pictures.js에 있다.
 import { S, day, esc, ic, links, pending, safeUrl, thoughts } from './store.js'
-import { FIELDS, KINDS, KIND_SAY, grid, linksOf, steps } from './core/weave.js'
+import { FIELDS, KINDS, KIND_SAY, grid, linksOf, sides, steps } from './core/weave.js'
 import { btn, gone, head, md, pick, tabs, top } from './views.js'
 import { sorter } from './organize.js'
 
@@ -30,11 +30,11 @@ export function mapView() {
 }
 
 /* 이은 까닭 */
-const linkRow = (l, t, { no = true, step = false } = {}) => `<article class="tie"><div class="meta"><span class="pill${l.kind === '상반된 결론' ? ' warn' : ' good'}">${esc(l.kind)}</span>${fields(t)}</div><button class="to" ${step ? `data-do="step" data-v="${t.id}"` : `data-go="${t.id}"`}>${esc(t.title)}</button><p>${esc(l.why)}</p><p class="so">${esc(l.so)}</p>${no ? `<div class="row"><button class="id" data-do="linkno" data-v="${l.a} ${l.b}">연결 삭제</button><button class="id" data-do="keepso" data-v="${l.a} ${l.b}">할 일에 추가</button></div>` : ''}</article>`
+const linkRow = (l, t, { no = true, step = false } = {}) => `<article class="tie"><div class="meta"><span class="pill${l.kind === '상반된 결론' ? ' warn' : ' good'}">${esc(l.kind)}</span>${fields(t)}</div><button class="to" ${step ? `data-do="step" data-v="${t.id}"` : `data-go="${t.id}"`}>${esc(t.title)}</button><p>${esc(sides(l.why, l, l.a === t.id ? l.b : l.a))}</p><p class="so">${esc(sides(l.so, l, l.a === t.id ? l.b : l.a, { so: true }))}</p>${no ? `<div class="row"><button class="id" data-do="linkno" data-v="${l.a} ${l.b}">연결 삭제</button><button class="id" data-do="keepso" data-v="${l.a} ${l.b}">할 일에 추가</button></div>` : ''}</article>`
 export function linksView() {
   const L = links(); const k = S.f.lkind ?? ''; const shown = L.filter(l => !k || l.kind === k); const n = S.f.more ?? 20
-  return `<div class="narrow">${top('노트', '서로 다른 노트를 연결한 이유와, 거기서 나온 제안이에요.')}${tabsOf('links')}${tabs([['', `전체 ${L.length}`], ...KINDS.map(x => [x, `${x} ${L.filter(l => l.kind === x).length}`])], k, 'lkind')}${k ? `<p class="note">${esc(KIND_SAY[k])}</p>` : ''}${taken('link.no', '연결을 삭제했어요.')}
-  ${shown.slice(0, n).map(l => { const a = T(l.a), b = T(l.b); return `<article class="tie"><div class="meta"><span class="pill${l.kind === '상반된 결론' ? ' warn' : ' good'}">${esc(l.kind)}</span></div><button class="to" data-go="${a.id}">${esc(a.title)}</button><button class="to" data-go="${b.id}">${esc(b.title)}</button><p>${esc(l.why)}</p><p class="so">${esc(l.so)}</p><div class="row"><button class="id" data-do="linkno" data-v="${l.a} ${l.b}">연결 삭제</button><button class="id" data-do="keepso" data-v="${l.a} ${l.b}">할 일에 추가</button></div></article>` }).join('')}${shown.length > n ? btn('더 보기', 'data-do="more"') : ''}</div>`
+  return `<div class="narrow">${top('노트', '서로 다른 노트를 연결한 이유와, 거기서 나온 제안이에요.')}${tabsOf('links')}${tabs([['', `전체 ${L.length.toLocaleString('ko')}`], ...KINDS.map(x => [x, `${x} ${L.filter(l => l.kind === x).length.toLocaleString('ko')}`])], k, 'lkind')}${k ? `<p class="note">${esc(KIND_SAY[k])}</p>` : ''}${taken('link.no', '연결을 삭제했어요.')}
+  ${shown.slice(0, n).map(l => { const a = T(l.a), b = T(l.b); return `<article class="tie"><div class="meta"><span class="pill${l.kind === '상반된 결론' ? ' warn' : ' good'}">${esc(l.kind)}</span></div><button class="to" data-go="${a.id}">${esc(a.title)}</button><button class="to" data-go="${b.id}">${esc(b.title)}</button><p>${esc(sides(l.why, l))}</p><p class="so">${esc(sides(l.so, l, '', { so: true }))}</p><div class="row"><button class="id" data-do="linkno" data-v="${l.a} ${l.b}">연결 삭제</button><button class="id" data-do="keepso" data-v="${l.a} ${l.b}">할 일에 추가</button></div></article>` }).join('')}${shown.length > n ? btn('더 보기', 'data-do="more"') : ''}</div>`
 }
 
 /* 노트 한 쪽 */

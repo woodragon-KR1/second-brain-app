@@ -49,5 +49,5 @@ export function pick(id, set = {}, bad = {}) { const j = jobOf(id), v = set[id];
 /** 토큰 수로 금액을 계산한다. 아주 긴 글에 값을 더 받는 모델이 있다 */
 export const price = (m, tokIn, tokOut) => { const p = modelOf(m), r = p.long && tokIn > p.long.over ? p.long : p; return (tokIn * r.in + tokOut * r.out) / 1e6 }
 /** 한 달 예상 금액. base는 실제로 쓴 기록에서 계산한 토큰 수다. 기록이 없는 일은 표에 적힌 추정을 쓴다 */
-export function monthly(id, set = {}, base = {}, bad = {}) { const j = jobOf(id), v = pick(id, set, bad), b = base[id] ?? j, from = base[id] ? j.e : j.b; return j.n * price(v.m, b.in, b.out * (effortOf(v.e).x / effortOf(from).x)) * (j.half ? 0.5 : 1) }
+export function monthly(id, set = {}, base = {}, bad = {}) { const j = jobOf(id), v = pick(id, set, bad), b = base[id] ?? j, from = base[id] ? j.e : j.b; return (b.month ?? j.n) * price(v.m, b.in, b.out * (effortOf(v.e).x / effortOf(from).x)) * (j.half ? 0.5 : 1) }
 export const total = (set, base, bad) => JOBS.reduce((s, j) => s + monthly(j.id, set, base, bad), 0)
