@@ -67,7 +67,7 @@ export function today() {
 /* 찾기 */
 const KINDS = ['원리', '노트', '원장', '레퍼런스', '아이디어', '인사이트', '주제', '메모']
 export function find() {
-  return `<div class="narrow"><h1 style="margin-bottom:16px">검색</h1><div class="ask">${ic('search')}<input class="field" id="q" type="search" placeholder="단어나 문장으로 검색하세요. 예: 첫 실행이 너무 오래 걸려" aria-label="검색어" autocomplete="off"></div><div id="found">${found()}</div></div>`
+  return `<div class="narrow"><h1 style="margin-bottom:16px">검색</h1><div class="ask">${ic('search')}<input class="field" id="q" type="search" placeholder="단어나 문장으로 검색하세요" aria-label="검색어" autocomplete="off"></div><div id="found">${found()}</div></div>`
 }
 export function found() {
   const q = (S.draft.q ?? '').trim(); if (!q) return `<p class="note gap">원리 ${S.D.principles.length}개, 노트 ${thoughts().length}개, 원장 기록 ${S.L.length}개, 레퍼런스 ${S.R.length}개에서 한 번에 찾아요. 비슷한 말도 함께 찾기 때문에 "파도"로 검색하면 "너울"이 들어간 기록도 나와요.</p>`
@@ -193,7 +193,7 @@ export const books = () => `<div class="narrow">${top('프로젝트', '프로젝
 export const briefOf = id => pickBrief(id, { about: S.draft['about-' + id] ?? '', entries: S.L, hide: new Set(book(id).hide) })
 export function project(id) {
   const b = S.D.books.find(x => x.id === id); if (!b) return gone()
-  return `<div class="page">${top(b.name, `기록 ${b.n}개, 최근 ${day(b.last)}`, btn('Claude에게 보낼 내용 복사', `data-do="brief" data-v="${id}"`, { main: true, icon: 'copy' }))}<div class="ask job"><label for="about-${id}">이번 작업</label><input class="field" id="about-${id}" placeholder="무엇을 할지 적으면 관련 있는 기록을 먼저 보여 줘요" autocomplete="off">${ic('corner-down-left')}</div><div id="brief" class="gap">${briefView(id)}</div></div>`
+  return `<div class="page">${top(b.name, `기록 ${b.n}개, 최근 ${day(b.last)}`, btn('Claude에게 보낼 내용 복사', `data-do="brief" data-v="${id}"`, { main: true, icon: 'copy' }))}<div class="ask job"><label for="about-${id}">이번 작업</label><input class="field" id="about-${id}" placeholder="무엇을 할지 적어 보세요" autocomplete="off">${ic('corner-down-left')}</div><div id="brief" class="gap">${briefView(id)}</div></div>`
 }
 export function briefView(id) {
   const secs = briefOf(id); const h = book(id).hide; const w = s => s.items.reduce((n, e) => n + 60 + e.claim.length, 60); const L = [], R = []; let l = 0, r = 0; for (const s of secs) { if (l <= r) { L.push(s); l += w(s) } else { R.push(s); r += w(s) } }

@@ -16,7 +16,7 @@ const taken = (type, say) => pending(type).slice(-3).map(e => `<p class="note">$
 /* 노트 목록 */
 export function notesView() {
   const all = thoughts(); const f = S.f.nf ?? '', m = S.f.nm ?? '', k = S.f.nk ?? ''; const L = all.filter(t => (!f || t.fields.includes(f)) && (!m || t.moves.includes(m)) && (!k || t.kind === k)); const n = S.f.more ?? 40; const moves = S.M.filter(x => all.some(t => t.moves.includes(x.name))); const said = S.M.find(x => x.name === m); const kinds = [...new Set(all.map(t => t.kind))]
-  return `<div class="narrow">${top('노트', '메모와 자료를 하나씩 읽고 핵심과 활용 방법을 정리했어요.', btn('가져오기', 'data-go="import"', { icon: 'upload' }))}${tabsOf('notes')}${taken('note.drop', '노트를 삭제했어요.')}
+  return `<div class="narrow">${top('노트', '메모와 자료를 하나씩 읽고 핵심과 활용 방법을 정리했어요.', S.web ? '' : btn('가져오기', 'data-go="import"', { icon: 'upload' }))}${tabsOf('notes')}${taken('note.drop', '노트를 삭제했어요.')}
   <div class="row filters">${pick('nf', [['', '모든 분야'], ...FIELDS.map(x => [x, `${x} ${all.filter(t => t.fields.includes(x)).length}`])], f, '분야')}${pick('nm', [['', '모든 패턴'], ...moves.map(x => [x.name, `${x.name} ${all.filter(t => t.moves.includes(x.name)).length}`])], m, '패턴')}${kinds.length > 1 ? pick('nk', [['', '모든 종류'], ...kinds.map(x => [x, x])], k, '종류') : ''}</div>
   ${said ? `<p class="lead" style="font-size:18px">${esc(said.say)}</p>` : ''}<div class="list">${L.slice(0, n).map(t => card(t)).join('') || '<p class="note">조건에 맞는 노트가 없어요.</p>'}</div>${L.length > n ? btn('더 보기', 'data-do="more"') : ''}</div>`
 }

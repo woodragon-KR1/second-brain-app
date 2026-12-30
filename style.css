@@ -253,7 +253,7 @@ dt { color: var(--soft); font-size: 14px; padding-top: 1px } dd { margin: 0 }
   #side h2 { padding: 10px 10px 2px } #side .foot div { margin: 8px }
   .open #side { transform: none; visibility: visible }
   .open #shade { display: block; position: fixed; inset: 0 0 var(--nav); background: #0008; z-index: 5 }
-  #main { padding: 18px 18px 32px; width: 100%; height: auto; flex: 1 }
+  #main { scrollbar-gutter: auto; padding: 18px 18px 32px; width: 100%; height: auto; flex: 1 }
   .hello { font-size: 23px; margin: 10px 0 16px }
   .composer { padding: 10px } .composer textarea { padding: 6px 8px 8px; min-height: 60px }
   .cols, .vs, .pickers { grid-template-columns: minmax(0, 1fr) }
@@ -275,7 +275,7 @@ dt { color: var(--soft); font-size: 14px; padding-top: 1px } dd { margin: 0 }
   #toast { bottom: calc(var(--nav) + 14px) } #news { bottom: calc(var(--nav) + 12px) }
   .meta .id { padding: 8px 0; margin: -8px 0 }
   .row > .field:not(#fix) { flex-basis: 100% !important }
-  [data-form=key] .btn { flex: 1 1 100% }
+  [data-form=key] .btn { flex: 1 1 100% } [data-form=todo] .btn.main { flex: 1 }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
 /* 생각 노트와 가져오기 */
@@ -298,7 +298,7 @@ dt { color: var(--soft); font-size: 14px; padding-top: 1px } dd { margin: 0 }
 .grid th button:hover { color: var(--pine) }
 .grid abbr { text-decoration: none }
 .grid td { padding: 2px }
-.grid td button { width: 100%; min-height: 40px; border-radius: 8px; text-align: center; font-size: 14.5px; background: color-mix(in oklab, light-dark(#A9CDBB, #356450) var(--n), var(--side)) }
+.grid td button { display: block; width: 100%; min-height: 40px; border-radius: 8px; text-align: center; font-size: 14.5px; background: color-mix(in oklab, light-dark(#A9CDBB, #356450) var(--n), var(--side)) }
 .grid td button:hover { outline: 1px solid var(--pine) }
 .grid td button[aria-pressed=true] { outline: 2px solid var(--pine) }
 .drop { display: grid; justify-items: center; gap: 6px; padding: 34px 20px; border: 1.5px dashed var(--faint); border-radius: 18px; background: var(--card); text-align: center; cursor: pointer }
@@ -387,7 +387,7 @@ details p { margin-top: 6px }
 
 @media (max-width: 1240px) { .mapwrap { grid-template-columns: minmax(0, 1fr) } .mapside { margin-top: 18px } }
 @media (max-width: 820px) {
-  .mapbar .field { flex: 1 1 100% }
+  .mapbar .field { flex: 1 1 100% } .mapbar .tabs { flex-basis: calc(100% + 36px); margin-inline: -18px }
   .mapside.on { position: fixed; z-index: 4; inset: auto 0 var(--nav); margin: 0; padding: 14px 18px 26px; background: var(--card); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; box-shadow: 0 -6px 22px light-dark(#1419161f, #0007); max-height: 46vh; overflow-y: auto }
   .mapwrap:has(.mapside.on) { padding-bottom: 40vh }
   .mapside .to.sm { min-height: 44px }

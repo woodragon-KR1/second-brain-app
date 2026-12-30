@@ -62,9 +62,9 @@ export function watch({ db, onNew, onBack }) {
 export function installer(ready) {
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ready({ request: async () => { e.prompt(); const r = await e.userChoice.catch(() => null); if (r?.outcome === 'accepted') ready(null) } }) }); window.addEventListener('appinstalled', () => ready(null))
 }
-/** 주소 끝에 ?demo를 붙이면 키 없이 지어낸 예시 자료로 연다. 고친 화면을 확인할 때 쓴다. 이 기기에 저장한 키와 메모는 읽지도 바꾸지도 않는다. ?demo=1.2처럼 적으면 그만큼 크게 보여 준다 */
+/** 주소 끝에 ?demo를 붙이면 키 없이 지어낸 예시 자료로 연다. 고친 화면을 확인할 때 쓴다. 이 기기에 저장한 키와 메모는 읽지도 바꾸지도 않는다. ?demo=1.2처럼 적으면 그만큼 크게, &dark를 붙이면 어두운 화면으로 보여 준다 */
 export function demo() {
-  const q = new URLSearchParams(location.search); if (!q.has('demo')) return false; const box = new Map(), z = +q.get('demo'); if (z >= 1 && z <= 2) document.documentElement.style.zoom = z
+  const q = new URLSearchParams(location.search); if (!q.has('demo')) return false; const box = new Map(), z = +q.get('demo'); if (z >= 1 && z <= 2) document.documentElement.style.zoom = z; if (q.has('dark')) document.documentElement.dataset.theme = 'dark'
   Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: k => box.get(k) ?? null, setItem: (k, v) => void box.set(k, String(v)), removeItem: k => void box.delete(k) } }); return true
 }
 /** 다른 앱에서 공유한 글과 주소를 새 기록 칸에 넣는다. 읽은 뒤에는 주소에서 지운다 */
