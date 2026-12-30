@@ -39,10 +39,11 @@ function frame(G) { const c = G.fields.find(x => x.f === S.g.field && x.n); if (
 const found = () => { const q = (S.draft.gq ?? '').trim(); return q ? look(q, { limit: 60, ok: d => d.kind === '노트' }).map(h => h.doc.id) : null }
 /** 크게 볼 때만 제목을 쓴다. 연결이 많은 노트부터 쓰고, 다른 제목과 겹치면 쓰지 않는다 */
 function names(G, by, z, phone) {
-  const fs = 12.5 / z, out = [], put = [], [vx, , vw] = frame(G); const N = G.nodes.filter(n => n.f === S.g.field).sort((a, b) => b.deg - a.deg)
-  const free = b => b.x > vx && b.x + b.w < vx + vw && !put.some(p => b.x < p.x + p.w && p.x < b.x + b.w && b.y < p.y + p.h && p.y < b.y + b.h) && (N.length > 250 || !G.nodes.some(m => { const r = m.r * ZOOM; return m.x + r > b.x && m.x - r < b.x + b.w && m.y + r > b.y + fs * 0.25 && m.y - r < b.y + b.h - fs * 0.25 }))
+  const fs = 12.5 / z, out = [], put = [], [vx, , vw] = frame(G); const N = G.nodes.filter(n => n.f === S.g.field)
+    .sort((a, b) => b.deg - a.deg); if (N.length > 250) return '' // 점이 빽빽하면 제목이 읽히지 않아서 아래 목록에만 쓴다
+  const free = b => b.x > vx && b.x + b.w < vx + vw && !put.some(p => b.x < p.x + p.w && p.x < b.x + b.w && b.y < p.y + p.h && p.y < b.y + b.h) && !G.nodes.some(m => { const r = m.r * ZOOM; return m.x + r > b.x && m.x - r < b.x + b.w && m.y + r > b.y + fs * 0.25 && m.y - r < b.y + b.h - fs * 0.25 })
   for (const n of N) {
-    if (out.length >= (phone ? (N.length > 250 ? 8 : 14) : N.length > 250 ? 18 : 30)) break; const t = cut(by.get(n.id).title, phone ? 12 : 18), w = t.length * fs * 0.88, h = fs * 1.35, r = n.r * ZOOM, e = fs * 0.3
+    if (out.length >= (phone ? 14 : 30)) break; const t = cut(by.get(n.id).title, phone ? 12 : 18), w = t.length * fs * 0.88, h = fs * 1.35, r = n.r * ZOOM, e = fs * 0.3
     const b = [[n.x - w / 2, n.y + r + e], [n.x - w / 2, n.y - r - e - h], [n.x + r + e, n.y - h / 2], [n.x - r - e - w, n.y - h / 2]].map(([x, y]) => ({ x, y, w, h })).find(free); if (!b) continue
     put.push(b); out.push(`<text class="nt" x="${(b.x + w / 2).toFixed(1)}" y="${(b.y + fs).toFixed(1)}" style="font-size:${fs.toFixed(2)}px">${esc(t)}</text>`)
   }
@@ -74,7 +75,7 @@ export function graphView() {
   return `<div class="page">${top('노트', '노트를 분야별로 모으고, 이유를 적어 둔 연결만 선으로 그렸어요.')}${tabsOf('graph')}<div class="mapwrap"><div><div class="mapbar">${tabs([['', `전체 ${L.length}`], ['x', `다른 분야끼리 ${by.filter(SHOW.x).length}`], ['c', `상반된 결론 ${by.filter(SHOW.c).length}`]], S.f.gk ?? 'x', 'gk')}<input class="field" id="gq" type="search" placeholder="지도에서 노트 찾기" aria-label="지도에서 노트 찾기" autocomplete="off"></div><div class="mapbox"><div id="mapsvg">${mapSvg()}</div><div class="mapback" id="mapback"${S.g.field || S.g.pair ? '' : ' hidden'}>${btn('전체 지도 보기', 'data-do="gfield" data-v=""')}</div><p id="maptip" hidden></p></div></div><aside id="mapside" class="mapside${S.g.sel ? ' on' : ''}" aria-live="polite">${mapSide()}</aside></div></div>`
 }
 /** 지도와 설명만 다시 그린다. 검색 칸과 스크롤 위치는 그대로 둔다 */
-export function redrawMap() { const m = $('#mapsvg'); if (!m) return; m.innerHTML = mapSvg(); const s = $('#mapside'); s.innerHTML = mapSide(); s.classList.toggle('on', !!S.g.sel); s.scrollTop = 0; $('#mapback').hidden = !S.g.field && !S.g.pair; $('#maptip').hidden = true; if (S.g.sel && room().phone) m.scrollIntoView?.({ block: 'start', behavior: 'smooth' }) }
+export function redrawMap() { const m = $('#mapsvg'); if (!m) return; m.innerHTML = mapSvg(); const s = $('#mapside'); s.innerHTML = mapSide(); s.classList.toggle('on', !!S.g.sel); s.scrollTop = 0; $('#mapback').hidden = !S.g.field && !S.g.pair; $('#maptip').hidden = true; if ((S.g.sel || S.g.pair) && room().phone) m.scrollIntoView?.({ block: 'start', behavior: 'smooth' }) }
 const spot = ev => { const r = $('#notemap').getBoundingClientRect(), [x, y, w] = frame(graph().G), k = w / (r.width || 1); return { x: x + (ev.clientX - r.left) * k, y: y + (ev.clientY - r.top) * k, k } }
 const reach = ev => { const { x, y, k } = spot(ev), touch = ev.pointerType ? ev.pointerType !== 'mouse' : !!window.matchMedia?.('(pointer: coarse)').matches, on = showing(), f = S.g.field, D = new Set(drawn(graph().G)); return hit(graph().G, x, y, { slack: (touch ? 20 : 10) * k, show: crowd(graph().G) ? e => D.has(e) : e => on(e) && (!f || e.a.f === f || e.b.f === f) }) }
 /** 전체 지도에서 점이 너무 작으면, 누른 곳의 분야를 먼저 크게 보여 준다 */
