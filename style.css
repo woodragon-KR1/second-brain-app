@@ -275,7 +275,8 @@ dt { color: var(--soft); font-size: 14px; padding-top: 1px } dd { margin: 0 }
   .lift { padding: 18px }
   #side .write { min-height: 44px }
   .top > .row { max-width: 100%; flex: 0 1 auto }
-  #toast { bottom: calc(var(--nav) + 14px) } #news { bottom: calc(var(--nav) + 12px) }
+  #toast { inset: auto 14px calc(var(--nav) + 14px); width: fit-content; max-width: none; margin-inline: auto; transform: translateY(20px) } #toast.on { transform: none }
+  #news { inset: auto 12px calc(var(--nav) + 12px); width: auto; max-width: none; transform: none; justify-content: space-between }
   .meta .id { padding: 8px 0; margin: -8px 0 }
   .row > .field:not(#fix) { flex-basis: 100% !important }
   [data-form=key] .btn { flex: 1 1 100% } [data-form=todo] .btn.main { flex: 1 }
@@ -398,7 +399,7 @@ details p { margin-top: 6px }
   .grid.use th:first-child { width: 112px }
   .grid.use th:not(:first-child), .grid.use td { width: 42px }
   .grid.use tbody th button { font-size: 14px }
-  .grid.use thead button { height: 124px; display: flex; align-items: center; justify-content: center }
+  .grid.use thead button { height: 124px; display: flex; align-items: flex-end; justify-content: center }
   .grid.use thead button span { writing-mode: vertical-rl; max-height: 122px; font-size: 13px; line-height: 1.3 }
   .sheet { inset: auto 0 var(--nav); border-radius: 18px 18px 0 0; padding: 16px 18px 26px }
 }
