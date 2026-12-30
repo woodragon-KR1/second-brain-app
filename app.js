@@ -294,7 +294,7 @@ async function start(hot = {}) {
   for (const [b, i] of [['[data-go=today]', 'sun'], ['[data-go=work]', 'rocket'], ['[data-do=write]', 'plus'], ['[data-go=find]', 'search'], ['[data-go=more]', 'ellipsis']]) $('#bar ' + b).insertAdjacentHTML('afterbegin', ic(i))
   if (S.web) { W.serve(); if (window.top !== window.self) return void ($('#wait').textContent = '이 앱은 다른 페이지 안에서 열 수 없어요.'); if (!S.demo && !W.saved()) return lock() }
   try { load(...(await (S.web && !S.demo ? W.open() : Promise.all(['main.json', 'ledger.json', 'refs.json', 'thoughts.json'].map(file))))) } catch (x) { if (S.web) { console.warn('노트를 열지 못함', x?.code ?? x?.message); return ['offline', 'busy', 'unavailable'].includes(x?.code) ? again(W.bad(x)) : lock(W.bad(x)) } console.error(x); $('#wait').textContent = '기록을 불러오지 못했어요. 페이지를 다시 열어 주세요.'; return }
-  if (S.demo) S.D.auto = { ...S.D.auto, on: new URLSearchParams(location.search).get('auto') ?? S.D.auto.on }
+  if (S.demo) { const v = new URLSearchParams(location.search).get('auto') ?? S.D.auto.on, { run, ...a } = S.D.auto; S.D.auto = v === 'run' ? { ...a, on: 'tried', burst: { ...run, until: new Date(Date.now() + 326 * 6e4).toISOString() } } : { ...a, on: v } }
   if (S.D.shelf) Q = await import('./shelf.js').catch(x => { console.warn('따로 둔 북마크를 열 수 없음', x?.message); S.D.shelf = 0; return null })
   try { S.draft = JSON.parse(localStorage.getItem('sb.draft') || '{}') } catch {} if (hot.draft) S.draft = hot.draft; if (hot.weave) S.weave = hot.weave; if (hot.f) S.f = hot.f; if (hot.open) S.open = new Set(hot.open)
   if (S.web && !S.demo) { const x = W.shared(); if (x) { S.draft.cap = [S.draft.cap, x.text].filter(Boolean).join('\n'); setTimeout(() => $('#cap')?.focus(), 300) } }

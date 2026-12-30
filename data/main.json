@@ -809,6 +809,23 @@
  "auto": {
   "on": "on",
   "stop": "",
+  "run": {
+   "id": "demo",
+   "usd": 100,
+   "before": 41.3,
+   "spent": 23.4,
+   "done": "",
+   "why": "",
+   "n": {
+    "made": 214,
+    "skipped": 61,
+    "folded": 12,
+    "tied": 180,
+    "linked": 264,
+    "cases": 57
+   },
+   "wait": 2
+  },
   "cap": {
    "trial": 3,
    "day": 10,
