@@ -127,7 +127,7 @@ const sw = (v, l, o) => (S.web ? btn(l, `data-do="auto" data-v="${v}"`, o) : v =
 /** 남은 크레딧. 이 앱에서 쓴 돈만 빼서 계산한다 */
 const credit = m => (m.credit ? `<p class="credit"><span>남은 크레딧</span><b>약 ${Math.max(0, Math.floor(m.credit - m.usd))}달러</b><small>${when(m.to.replace(' ', 'T'))}에 사라져요. 이 앱에서 쓴 돈만 뺀 값이에요.</small></p>` : '')
 /* 몰아서 정리하기 */
-const DID = [['made', '북마크로 만든 노트', '개'], ['memos', '메모로 만든 노트', '개'], ['skipped', '남길 내용이 없던 북마크', '개'], ['joined', '새로 연결한 노트', '쌍'], ['cases', '원리에 더한 사례', '개'], ['rules', '새 원리', '개'], ['words', '하나로 합친 키워드', '개']]
+const DID = [['made', '북마크로 만든 노트', '개'], ['memos', '메모로 만든 노트', '개'], ['skipped', '남길 내용이 없던 북마크', '개'], ['folded', '내용이 같아서 하나로 합친 노트', '개'], ['joined', '새로 연결한 노트', '쌍'], ['cases', '원리에 더한 사례', '개'], ['rules', '새 원리', '개'], ['words', '하나로 합친 키워드', '개']]
 const doneList = b => { const n = { ...b.n, joined: (b.n.tied ?? 0) + (b.n.linked ?? 0) }, L = DID.filter(([k]) => n[k]); return L.length ? `${head('지금까지 한 일')}<ul class="why">${L.map(([k, t, u]) => `<li>${t}<b>${n[k].toLocaleString('ko')}${u}</b></li>`).join('')}</ul>` : '' }
 function running(b, m) {
   const now = b.before + b.spent; return `<div class="lift on"><h2>몰아서 정리하고 있어요</h2><p class="sum"><b>${money(now)}</b><span>${money(b.usd)}가 되면 멈춰요</span></p><div class="fill" role="img" aria-label="정한 금액의 ${Math.round((now / b.usd) * 100)}퍼센트를 썼어요"><i style="width:${Math.min(100, (now / b.usd) * 100)}%"></i></div><p>${when(b.until)}까지 해요. ${leftOf(b.until)}.</p></div>${b.fresh ? '<p class="note">몇 분 안에 시작해요.</p>' : doneList(b)}<p class="note">앱을 닫아도 계속해요. 이 화면의 숫자는 15분쯤마다 바뀌고, 할 일이 없으면 일찍 끝나요.</p>${credit(m)}<div class="row gap">${S.web ? btn('그만하기', 'data-do="burst" data-v=""') : ''}</div>`

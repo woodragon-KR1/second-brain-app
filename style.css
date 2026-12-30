@@ -528,6 +528,7 @@ details p { margin-top: 6px }
 .models .mrow { border-top: 1px solid var(--line) }
 .models .mrow > button { display: grid; grid-template-columns: 1fr auto 18px; gap: 10px; align-items: center; width: 100%; padding: 13px 0; min-height: 44px }
 .models .mrow > button b { display: block; font-size: 16px; font-weight: 600 } .models .mrow > button small { display: block; font-size: 14px; color: var(--soft); margin-top: 2px }
+.models i { font-style: normal }
 .models .mrow > button i { font-size: 14.5px; color: var(--soft) } .models .mrow > button svg { width: 16px; color: var(--faint); transition: transform .15s }
 .models .mrow.on > button svg { transform: rotate(90deg) } .models .mrow > .warn { margin: 0 0 12px }
 .models .mbody { padding: 0 0 18px } .models .mbody > p { margin: 0; color: var(--soft); font-size: 14.5px }
