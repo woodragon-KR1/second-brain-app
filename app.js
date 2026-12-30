@@ -13,10 +13,11 @@ import { freshRows, organizeAll, sortBatch, sortOne } from './organize.js'
 import { ask, askPrompt, cellPrompt, pull, sorry, toBoard, trailPrompt, usePrompt, weavePrompt, wordsPrompt } from './ask.js'
 import { MINE, hasWord, pack, readFile } from './core/import.js'
 import { ic } from './store.js'
+import * as Y from './model.js'
 
 const $ = s => document.querySelector(s); const main = $('#main')
 let Q = null // 따로 둔 북마크 화면(shelf.js). 목록이 있을 때만 불러온다
-const VIEW = { today: H.today, work: H.workView, kickoff: H.workView, more: H.more, log: H.logView, spend: H.spendView, find: V.find, week: V.week, todo: V.todo, insights: V.insight, weave: V.weave, wiki: V.wiki, topics: V.topics, index: V.index, taste: G.tasteView, use: G.useView, graph: G.graphView, refs: V.refs, marks: M.marksView, shelf: () => Q?.shelfView() ?? H.today(), ledger: V.ledger, books: V.books, inbox: V.inbox, notes: N.notesView, map: N.mapView, links: N.linksView, import: N.importView, status: statusView, device: () => (S.web ? device() : H.today()) }
+const VIEW = { today: H.today, work: H.workView, kickoff: H.workView, more: H.more, log: H.logView, spend: H.spendView, model: Y.modelView, find: V.find, week: V.week, todo: V.todo, insights: V.insight, weave: V.weave, wiki: V.wiki, topics: V.topics, index: V.index, taste: G.tasteView, use: G.useView, graph: G.graphView, refs: V.refs, marks: M.marksView, shelf: () => Q?.shelfView() ?? H.today(), ledger: V.ledger, books: V.books, inbox: V.inbox, notes: N.notesView, map: N.mapView, links: N.linksView, import: N.importView, status: statusView, device: () => (S.web ? device() : H.today()) }
 const DEEP = { 'd-': H.draftView, 'h-': N.note, 'p-': V.principle, 't-': V.topic, 'i-': V.idea, 'e-': V.entry, 'b-': V.project }
 const render = r => (Object.hasOwn(VIEW, r) ? VIEW[r]() : DEEP[r.slice(0, 2)] ? DEEP[r.slice(0, 2)](r.slice(2)) : H.today())
 const ID = /^(say-.+|gq|iq|holdw|note-why|cap|why|kind|proj|q|rq|mq|lq|ans|todo|hor|want|fix|stage-why|about-.+|why-.+|k-(?!w-).+)$/
@@ -71,6 +72,12 @@ const DO = {
   async cardback(b) { const v = b.dataset.v, L = pending('card').filter(e => e.ref === v); S.f.card = v; S.f.said = ''; for (const e of L) undo(e.id); if (S.web) push({ type: 'card', ref: v, value: '', text: '' }); paint(); toast('다시 고를 수 있어요') },
   async auto(b) { const v = b.dataset.v, r = push({ type: 'auto', value: v }); paint({ jump: true }); told(await r, { trial: '시험을 시작할게요', on: '켰어요. 이제 이어서 만들게요', off: '멈췄어요' }[v]) },
   sday(b) { S.f.sday = b.dataset.v; paint() },
+  /* 모델과 노력 수준 */
+  mopen(b) { const v = b.dataset.v; S.f.mopen = S.f.mopen === v ? '' : v; paint() },
+  mpick(b) { const { v, m, e } = b.dataset; Y.setJob(v, m ? { m } : { e }); paint() },
+  mreset(b) { Y.resetJob(b.dataset.v); paint() },
+  mcancel() { delete S.f.mset; paint(); toast('저장된 값으로 돌렸어요') },
+  async msave() { const v = Y.toSave(), r = push({ type: 'models', value: v }); delete S.f.mset; S.f.mopen = ''; paint({ jump: true }); told(await r, '저장했어요. 다음에 하는 일부터 이 값으로 해요') },
   burstusd(b) { S.f.busd = +b.dataset.v; paint() },
   burstend(b) { S.f.bend = +b.dataset.v; paint() },
   async burst(b) { const p = H.burstPick(), r = push({ type: 'burst', value: b.dataset.v ? { usd: Math.min(200, Math.round((S.D.spend.usd + p.usd) * 100) / 100), until: p.end[0].toISOString() } : null }); paint({ jump: true }); told(await r, b.dataset.v ? '시작할게요. 몇 분 걸려요' : '그만할게요. 이미 맡긴 것까지만 받아요') },

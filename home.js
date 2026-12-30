@@ -2,6 +2,7 @@
 import { S, auto, burst, cards, day, esc, ic, ideas, pending, taste, thoughts, waiting, work } from './store.js'
 import { btn, composer, head, state, top } from './views.js'
 import { fresh } from './organize.js'
+import { monthNow } from './model.js'
 
 export const KIND = { idea: '아이디어', draft: '완성한 초안', ask: '확인할 것' }
 const ICON = { idea: 'lightbulb', draft: 'rocket', ask: 'message-circle-question' }
@@ -87,13 +88,13 @@ export function today() {
 export function more() {
   const n = pending('capture').length + S.D.notes.filter(x => x.sorted === '정리 전').length
   const G = [['기록 보기', [['notes', 'brain', '노트', thoughts().length], ['graph', 'waves', '노트 지도'], ['wiki', 'book-open', '위키'], ['refs', 'bookmark', '레퍼런스'], ['books', 'folder', '저장소별 기록'], ['ledger', 'library', '원장']]],
-    ['돌아보기', [['week', 'calendar-days', '주간 요약'], ['log', 'refresh-cw', '한 일과 바꾼 것'], ['taste', 'sliders-horizontal', '내 취향'], ['insights', 'lightbulb', '인사이트'], ['spend', 'coins', '쓴 돈']]],
+    ['돌아보기', [['week', 'calendar-days', '주간 요약'], ['log', 'refresh-cw', '한 일과 바꾼 것'], ['taste', 'sliders-horizontal', '내 취향'], ['insights', 'lightbulb', '인사이트'], ['spend', 'coins', '쓴 돈'], ['model', 'gauge', '모델과 노력 수준']]],
     ['넣기와 정리', [['todo', 'list-checks', '할 일'], ['inbox', 'inbox', '메모함', n || ''], ['import', 'upload', '가져오기'], ['weave', 'shuffle', '직접 조합하기'], ['status', 'layers', '자료 현황'], ...(S.D.shelf ? [['shelf', 'archive', '따로 둔 북마크']] : []), ...(S.web ? [['device', 'link', '이 기기 연결']] : [])]]]
   return `<div class="narrow all">${top('더 보기')}${G.map(([t, L]) => `<h2>${t}</h2><div class="tiles">${L.map(([r, i, l, k]) => `<button data-go="${r}">${ic(i)}<span>${l}</span>${k ? `<i>${k.toLocaleString('ko')}</i>` : ''}</button>`).join('')}</div>`).join('')}${S.install ? `<div class="row gap">${btn(S.web ? '홈 화면에 추가' : 'PC 앱으로 설치', 'data-do="install"', { icon: 'monitor-down' })}</div>` : ''}<p class="state" data-state>${state()}</p></div>`
 }
 
 /** 왼쪽 메뉴. 휴대폰에서는 숨기고 아래쪽 메뉴를 쓴다 */
-const IN = { work: /^(d-|i-|kickoff$)/, notes: /^(h-|graph$|map$|links$)/, more: /^(p-|t-|e-|b-|topics|index|taste|use$|wiki|refs|marks|shelf|ledger|books|inbox|import|status|device|week|log|insights|spend|weave)/ }
+const IN = { work: /^(d-|i-|kickoff$)/, notes: /^(h-|graph$|map$|links$)/, more: /^(p-|t-|e-|b-|topics|index|taste|use$|wiki|refs|marks|shelf|ledger|books|inbox|import|status|device|week|log|insights|spend|model|weave)/ }
 export const here = (go, r) => go === r || !!IN[go]?.test(r)
 export function menu() {
   const r = S.route, b = (go, icon, l, n = '') => `<button data-go="${go}"${here(go, r) ? ' aria-current="page"' : ''}>${ic(icon)}<span>${esc(l)}</span>${n !== '' ? `<i>${n}</i>` : ''}</button>`; const W = work().filter(w => !w.stop && w.step < 5).sort((a, b) => b.step - a.step).slice(0, 5)
@@ -145,9 +146,9 @@ function bars(m) {
 }
 const kindsOf = m => (m.kinds.length ? `${head('어디에 썼는지')}<ul class="why">${m.kinds.map(k => `<li>${esc(k.name)}<b>${money(k.usd)}</b></li>`).join('')}</ul>` : '')
 export function spendView() {
-  const m = S.D.spend ?? { usd: 0, cap: 0, kinds: [], days: [] }, a = auto(), A = S.D.auto ?? {}, wait = pending('auto').length > 0, cap = A.cap ?? { trial: 3, day: m.dayCap, month: m.cap }; const stop = A.stop && !wait ? `<p class="warn">${esc(A.stop)}</p>` : ''; const page = body => `<div class="narrow spend">${top('쓴 돈', '한도에 닿으면 스스로 멈춰요.')}${body}</div>`, B = burst(); if (B) return page(`${stop}${running(B, m)}${kindsOf(m)}`)
+  const m = S.D.spend ?? { usd: 0, cap: 0, kinds: [], days: [] }, a = auto(), A = S.D.auto ?? {}, wait = pending('auto').length > 0, cap = A.cap ?? { trial: 3, day: m.dayCap, month: m.cap }; const stop = A.stop && !wait ? `<p class="warn">${esc(A.stop)}</p>` : ''; const page = body => `<div class="narrow spend">${top('쓴 돈', '한도에 닿으면 스스로 멈춰요.')}${body}<div class="list gap"><button data-go="model"><b>모델과 노력 수준</b><p>일마다 바꿀 수 있어요. 지금 고른 값이면 한 달에 약 ${Math.round(monthNow())}달러가 들 것으로 봐요.</p></button></div></div>`, B = burst(); if (B) return page(`${stop}${running(B, m)}${kindsOf(m)}`)
   if (a === 'on') return page(`${stop}<p class="sum"><b>${money(m.usd)}</b><span>${day(m.from)}부터 쓴 돈, 한도 ${money(m.cap)}</span></p><div class="fill" role="img" aria-label="한도의 ${Math.round((m.usd / m.cap) * 100)}퍼센트를 썼어요"><i style="width:${Math.min(100, (m.usd / m.cap) * 100)}%"></i></div>${credit(m)}${bars(m)}${kindsOf(m)}${burstForm(m)}${head('멈추기')}<div class="row gap">${sw('off', '자동으로 만들기 멈추기')}</div><p class="note">멈추면 새 카드와 북마크 읽기가 멈추고 돈을 쓰지 않아요. 메모는 그대로 저장돼요.</p>`)
   if (a === 'trial') return page(`<div class="lift on"><h2>작은 시험을 하고 있어요</h2><p>끝나면 이 화면에 실제로 쓴 돈과 한 달 예상 금액이 나와요. 화면을 닫아도 계속해요.</p></div><div class="row gap">${sw('off', '그만두기')}</div>`)
-  if (a === 'tried' && A.tried) { const T = A.tried; return page(`<p class="sum"><b>${money(T.month)}</b><span>한 달에 들 것으로 계산한 돈</span></p><p>시험에 실제로 쓴 돈은 ${money(T.usd)}예요. 한 달에 ${money(cap.month)}, 하루에 ${money(cap.day)}를 넘으면 스스로 멈춰요.</p><table class="cost"><thead><tr><th>일</th><th>시험</th><th>한 달</th></tr></thead><tbody>${T.items.map(i => `<tr><td>${esc(i.name)}${i.real ? '' : ' <small>(추정)</small>'}</td><td>${i.real ? money(i.usd) : ''}</td><td>${money(i.month)}</td></tr>`).join('')}</tbody></table><p class="note">추정이라고 적은 일은 이번 시험에서 하지 않아서, 처음에 잡은 금액이에요.</p><div class="row gap">${sw('on', `켜기 (한 달 최대 ${money(cap.month)})`, { main: true })}${sw('off', '켜지 않기')}</div>${credit(m)}${burstForm(m)}`) }
+  if (a === 'tried' && A.tried) { const T = A.tried; return page(`<p class="sum"><b>${money(T.month)}</b><span>한 달에 들 것으로 계산한 돈</span></p><p>시험에 실제로 쓴 돈은 ${money(T.usd)}예요. 한 달에 ${money(cap.month)}, 하루에 ${money(cap.day)}를 넘으면 스스로 멈춰요.</p><table class="cost"><thead><tr><th>일</th><th>시험</th><th>한 달</th></tr></thead><tbody>${T.items.map(i => `<tr><td>${esc(i.name)}${i.real ? '' : ' <small>(추정)</small>'}</td><td>${i.real ? money(i.usd) : ''}</td><td>${money(i.month)}</td></tr>`).join('')}</tbody></table><p class="note">추정이라고 적은 일은 이번 시험에서 하지 않아서, 처음에 잡은 금액이에요.</p><div class="row gap">${sw('on', `켜기 (한 달 최대 ${money(cap.month)})`, { main: true })}${sw('off', '켜지 않기')}</div><div class="row gap">${sw('trial', `작은 시험 다시 하기 (최대 ${money(cap.trial)})`)}</div>${credit(m)}${burstForm(m)}`) }
   return page(`${stop}<p>자동으로 만들기는 아직 꺼져 있어요. 켜기 전에는 돈을 쓰지 않아요.</p>${head('켜면 하는 일')}<ul class="does"><li><b>바로</b>휴대폰에서 적은 메모를 노트로 정리하고 질문에 답해요.</li><li><b>밤마다</b>북마크를 20개쯤 읽고, 아침에 새 카드를 올려요.</li><li><b>고르시면</b>통과한 아이디어의 초안을 만들고 킥오프를 제안해요.</li><li><b>일요일</b>노트를 서로 연결하고 원리와 취향을 고쳐요.</li></ul>${head('먼저 작게 시험해요')}<p>메모 하나, 북마크 두 개, 통과하신 아이디어의 초안 하나만 만들어 보고 비용을 재요. 최대 ${money(cap.trial)}까지만 써요. 결과를 보고 켤지 정하시면 돼요.</p><div class="row gap">${sw('trial', `작은 시험 시작하기 (최대 ${money(cap.trial)})`, { main: true })}</div><p class="note">저장소에 API 키를 넣은 다음에 눌러 주세요.</p>${credit(m)}${m.usd ? kindsOf(m) + burstForm(m) : ''}`)
 }
