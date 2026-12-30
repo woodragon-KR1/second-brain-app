@@ -65,6 +65,12 @@ export function watch({ db, onNew, onBack }) {
 export function installer(ready) {
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ready({ request: async () => { e.prompt(); const r = await e.userChoice.catch(() => null); if (r?.outcome === 'accepted') ready(null) } }) }); window.addEventListener('appinstalled', () => ready(null))
 }
+/** 예시 화면에서 &lots=2400을 붙이면 노트를 그만큼 늘려서, 노트가 많을 때의 화면을 본다 */
+export function lots(notes) {
+  const n = Math.min(5000, +new URLSearchParams(location.search).get('lots') || 0); if (!n) return notes; let s = 11; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, F = ['공학', '공학', '공학', '예술', '예술', '사회', '사회', '자연과학', '인문'], KIND = ['같은 패턴', '이어지는 내용', '다른 접근', '같은 패턴', '상반된 결론'], T = notes.thoughts
+  const more = Array.from({ length: n }, (_, i) => ({ ...T[i % T.length], id: 'h-' + (i + 60466176).toString(36).slice(-5), fields: [F[Math.floor(R() * F.length)]] })), links = Array.from({ length: Math.round(n * 1.6) }, () => ({ a: more[Math.floor(R() * n)].id, b: more[Math.floor(R() ** 2 * n)].id, kind: KIND[Math.floor(R() ** 1.6 * KIND.length)], why: '두 노트가 같은 방법을 쓴다.', so: '함께 시험해 본다.' })).filter(l => l.a !== l.b)
+  return { ...notes, thoughts: more, links }
+}
 /** 주소 끝에 ?demo를 붙이면 키 없이 지어낸 예시 자료로 연다. 고친 화면을 확인할 때 쓴다. 이 기기에 저장한 키와 메모는 읽지도 바꾸지도 않는다. ?demo=1.2처럼 적으면 그만큼 크게, &dark를 붙이면 어두운 화면으로 보여 준다 */
 export function demo() {
   const q = new URLSearchParams(location.search); if (!q.has('demo')) return false; const box = new Map(), z = +q.get('demo'); if (z >= 1 && z <= 2) document.documentElement.style.zoom = z; if (q.has('dark')) document.documentElement.dataset.theme = 'dark'

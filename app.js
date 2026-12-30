@@ -151,6 +151,8 @@ const DO = {
   glink(b) { S.g.sel = { l: b.dataset.v }; S.g.near = []; G.redrawMap() },
   gnext() { S.g.at = (S.g.at + 1) % S.g.near.length; S.g.sel = { l: S.g.near[S.g.at] }; G.redrawMap(); $('[data-do=gnext]')?.focus({ preventScroll: true }) },
   glist(b) { Object.assign(S.f, { nf: b.dataset.v, nm: '', nk: '', more: undefined }); go('notes') },
+  gpair(b) { S.g = { ...S.g, pair: b.dataset.v, field: '', sel: null, skip: 0 }; G.redrawMap(); $('#mapback button')?.focus({ preventScroll: true }) },
+  gmore() { S.g.skip = (S.g.skip ?? 0) + 6; G.redrawMap(); $('[data-do=gmore]')?.focus({ preventScroll: true }) },
   gclose() { S.g.sel = null; G.redrawMap() },
   gshow(b) { S.g = { field: '', sel: { n: b.dataset.v }, near: [], at: 0 }; S.f.gk = ''; delete S.draft.gq; go('graph') },
   use(b) { S.f.use = S.f.use === b.dataset.v ? '' : b.dataset.v; paint(); seeCell() },
@@ -227,7 +229,7 @@ function seeCell() { const c = main.querySelector('.use [aria-pressed=true]'), s
 /** 뒤로가기로 닫을 수 있는 것. 아래에 열리는 것부터 적는다 */
 B.setup([
   { name: 'shelf', on: () => S.route === 'shelf' && M.X.open, close: () => DO.shelfclose() },
-  { name: 'field', on: () => S.route === 'graph' && !!S.g.field, close: () => G.zoomTo('') },
+  { name: 'field', on: () => S.route === 'graph' && !!(S.g.field || S.g.pair), close: () => G.zoomTo('') },
   { name: 'point', on: () => S.route === 'graph' && !!S.g.sel, close: () => DO.gclose() },
   { name: 'cell', on: () => S.route === 'map' && !!S.f.cell, close: () => { S.f.cell = ''; paint() } },
   { name: 'use', on: () => S.route === 'use' && !!S.f.use, close: () => { S.f.use = ''; paint() } },
@@ -293,7 +295,7 @@ async function start(hot = {}) {
   S.web = W.isWeb(); S.demo = S.web && W.demo()
   for (const [b, i] of [['[data-go=today]', 'sun'], ['[data-go=work]', 'rocket'], ['[data-do=write]', 'plus'], ['[data-go=find]', 'search'], ['[data-go=more]', 'ellipsis']]) $('#bar ' + b).insertAdjacentHTML('afterbegin', ic(i))
   if (S.web) { W.serve(); if (window.top !== window.self) return void ($('#wait').textContent = '이 앱은 다른 페이지 안에서 열 수 없어요.'); if (!S.demo && !W.saved()) return lock() }
-  try { load(...(await (S.web && !S.demo ? W.open() : Promise.all(['main.json', 'ledger.json', 'refs.json', 'thoughts.json'].map(file))))) } catch (x) { if (S.web) { console.warn('노트를 열지 못함', x?.code ?? x?.message); return ['offline', 'busy', 'unavailable'].includes(x?.code) ? again(W.bad(x)) : lock(W.bad(x)) } console.error(x); $('#wait').textContent = '기록을 불러오지 못했어요. 페이지를 다시 열어 주세요.'; return }
+  try { const L = await (S.web && !S.demo ? W.open() : Promise.all(['main.json', 'ledger.json', 'refs.json', 'thoughts.json'].map(file))); if (S.demo) L[3] = W.lots(L[3]); load(...L) } catch (x) { if (S.web) { console.warn('노트를 열지 못함', x?.code ?? x?.message); return ['offline', 'busy', 'unavailable'].includes(x?.code) ? again(W.bad(x)) : lock(W.bad(x)) } console.error(x); $('#wait').textContent = '기록을 불러오지 못했어요. 페이지를 다시 열어 주세요.'; return }
   if (S.demo) { const v = new URLSearchParams(location.search).get('auto') ?? S.D.auto.on, { run, ...a } = S.D.auto; S.D.auto = v === 'run' ? { ...a, on: 'tried', burst: { ...run, until: new Date(Date.now() + 326 * 6e4).toISOString() } } : { ...a, on: v } }
   if (S.D.shelf) Q = await import('./shelf.js').catch(x => { console.warn('따로 둔 북마크를 열 수 없음', x?.message); S.D.shelf = 0; return null })
   try { S.draft = JSON.parse(localStorage.getItem('sb.draft') || '{}') } catch {} if (hot.draft) S.draft = hot.draft; if (hot.weave) S.weave = hot.weave; if (hot.f) S.f = hot.f; if (hot.open) S.open = new Set(hot.open)

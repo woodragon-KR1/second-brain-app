@@ -409,6 +409,9 @@ details p { margin-top: 6px }
 .notemap .e.c { stroke: var(--warn); stroke-opacity: .85; stroke-dasharray: 5 3 }
 .notemap .e.dim { stroke-opacity: .1 }
 .notemap .e.on, .notemap .e.hot { stroke-width: 2.6; stroke-opacity: 1 }
+.notemap .b { fill: none; stroke: var(--pine); stroke-linecap: round }
+.notemap .wide { fill: none; stroke: transparent; stroke-width: 24px }
+.bn { cursor: pointer; outline: 0 } .bn:hover .b, .bn:focus-visible .b { stroke-opacity: .9 !important }
 .notemap .d { fill: var(--ink) }
 .notemap .d.lone { fill: var(--faint); fill-opacity: .45 }
 .notemap .d.off { fill: var(--faint); fill-opacity: .7 }

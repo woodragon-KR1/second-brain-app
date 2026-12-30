@@ -14,29 +14,38 @@ export function stem(w) {
 }
 /** 글을 낱말로 나눈다. 돌려주는 것: [{ w: 줄기, g: [두 글자 조각] }] */
 export function words(text, drop = true) {
-  const out = []
+  const out = [], memo = MEMO[+drop]; if (memo.size > 250000) memo.clear()
   for (const raw of norm(text).split(/[^\p{L}\p{N}]+/u)) {
     if (!raw || (drop && STOP.has(raw))) continue
-    for (const part of raw.match(/[가-힣]+|[a-z]+|\d+|[^\s]/gu) ?? []) {
-      const w = stem(part); if (!w || (drop && STOP.has(w)) || (drop && w.length === 1 && !/\d/.test(w) && raw.length > 1)) continue
-      const c = [...w]; const g = han(w) && c.length > 2 ? c.slice(1).map((x, i) => c[i] + x) : []
-      out.push({ w, g })
-    }
+    let L = memo.get(raw); if (!L) memo.set(raw, (L = cut(raw, drop))); for (const x of L) out.push(x)
   }
   return out
 }
-/** 색인을 만든다. 문서: { id, kind, title, alias, tags, body, books, boost } */
-export function buildIndex(docs, synonyms = []) {
-  const post = new Map(); let total = 0; const dl = []
+// 같은 낱말은 한 번만 자른다. 노트가 많아도 색인을 빨리 만든다
+const MEMO = [new Map(), new Map()]
+function cut(raw, drop) {
+  const out = []
+  for (const part of raw.match(/[가-힣]+|[a-z]+|\d+|[^\s]/gu) ?? []) {
+    const w = stem(part); if (!w || (drop && STOP.has(w)) || (drop && w.length === 1 && !/\d/.test(w) && raw.length > 1)) continue
+    const c = [...w]; const g = han(w) && c.length > 2 ? c.slice(1).map((x, i) => c[i] + x) : []
+    out.push({ w, g, k: g.map(x => '~' + x) })
+  }
+  return out
+}
+/** 색인을 만든다. 문서: { id, kind, title, alias, tags, body, more, books, boost }. more는 긴 해설이라 낱말만 넣고 두 글자 조각은 넣지 않는다 */
+export function buildIndex(docs, synonyms = []) { const m = indexer(docs, synonyms); m.step(); return m.ix }
+/** 색인을 조금씩 만든다. step(밀리초)을 부를 때마다 그 시간만큼 하고, 다 만들면 true를 돌려준다. 노트가 많아도 화면이 멈추지 않는다 */
+export function indexer(docs, synonyms = []) {
+  const post = new Map(), dl = [], syn = new Map(), ix = { docs, post, dl, avg: 1, syn, N: docs.length }; let total = 0, at = 0
   const put = (t, i, f) => { let m = post.get(t); if (!m) post.set(t, (m = new Map())); m.set(i, (m.get(i) ?? 0) + f) }
-  docs.forEach((d, i) => {
+  const one = (d, i) => {
     let n = 0
-    for (const [text, f] of [[d.title, 3], [(d.alias ?? []).join(' '), 2.5], [(d.tags ?? []).join(' '), 1.5], [d.body, 1]]) for (const { w, g } of words(text, false)) { put(w, i, f); for (const x of g) put('~' + x, i, f); n += f === 1 ? 1 : 0.5 }
-    if ([...words(d.title, false)].length) dl.push(n); else dl.push(n); total += n
-  })
-  const syn = new Map()
+    for (const [text, f] of [[d.title, 3], [(d.alias ?? []).join(' '), 2.5], [(d.tags ?? []).join(' '), 1.5], [d.body, 1]]) for (const { w, k } of words(text, false)) { put(w, i, f); for (const x of k) put(x, i, f); n += f === 1 ? 1 : 0.5 }
+    if (d.more) for (const { w } of words(d.more, false)) { put(w, i, 1); n++ }
+    dl.push(n); total += n
+  }
   for (const group of synonyms) { const stems = group.map(s => words(s, false).map(x => x.w)); stems.forEach((s, k) => { if (s.length === 1) syn.set(s[0], [...(syn.get(s[0]) ?? []), ...stems.filter((_, j) => j !== k)]) }) }
-  return { docs, post, dl, avg: total / Math.max(1, docs.length), syn, N: docs.length }
+  return { ix, step(ms = Infinity) { const end = ms === Infinity ? ms : Date.now() + ms; while (at < docs.length) { one(docs[at], at); at++; if (at % 8 === 0 && Date.now() > end) break } if (at < docs.length) return false; ix.N = docs.length; ix.avg = total / Math.max(1, docs.length); for (const m of MEMO) m.clear(); return true } }
 }
 const K1 = 1.2, B = 0.4
 const idf = (ix, n) => Math.log(1 + (ix.N - n + 0.5) / (n + 0.5))

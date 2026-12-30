@@ -1,6 +1,6 @@
 // 그림 세 가지: 노트 지도, 원리와 프로젝트 표, 내 취향. 자료는 다른 화면과 같고 보여 주는 방법만 다르다.
 import { S, book, esc, links, look, taste, thoughts } from './store.js'
-import { apart, hit, layout, pathOf } from './core/graph.js'
+import { apart, bundles, hit, layout, pathOf } from './core/graph.js'
 import { KIND_SAY } from './core/weave.js'
 import { btn, head, line, md, tabs, top, wikiTabs } from './views.js'
 import { tabsOf } from './notes.js'
@@ -8,6 +8,7 @@ import { tabsOf } from './notes.js'
 const $ = s => document.querySelector(s)
 /** 받침에 맞춰 '와'나 '과'로 잇는다 */
 const both = (a, b) => `${a}${(a.charCodeAt(a.length - 1) - 0xac00) % 28 ? '과' : '와'} ${b}`
+const eul = w => w + ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? '을' : '를')
 const pill = k => `<span class="pill${k === '상반된 결론' ? ' warn' : ' good'}">${esc(k)}</span>`
 const cut = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t)
 /** 본문의 너비와, 그림 옆에 설명을 둘 자리가 있는지 */
@@ -24,27 +25,36 @@ function graph() {
   return memo
 }
 const pairOf = e => e.a.id + ' ' + e.b.id
+/** 선이 이보다 많으면 전체 지도에서는 분야끼리 묶어서 굵은 선 하나로 그린다. 노트나 굵은 선을 고르면 그 연결만 하나씩 그린다 */
+const MANY = 400
+const crowd = G => G.edges.filter(showing()).length > MANY
+const inPair = e => { const p = (S.g.pair ?? '').split('|'); return p.length === 2 && ((e.a.f === p[0] && e.b.f === p[1]) || (e.a.f === p[1] && e.b.f === p[0])) }
+/** 지금 하나씩 그릴 선 */
+function drawn(G) {
+  const on = showing(), g = S.g, one = selEdge(G), mine = e => g.sel?.n && (e.a.id === g.sel.n || e.b.id === g.sel.n)
+  if (crowd(G)) return G.edges.filter(e => (g.sel ? e === one || mine(e) : on(e) && inPair(e))); return G.edges.filter(e => on(e) || e === one || mine(e)).filter(e => !g.field || e.a.f === g.field || e.b.f === g.field)
+}
 /** 지금 보여 줄 범위. 분야를 고르면 그 분야의 원이 가득 차게 한다 */
 function frame(G) { const c = G.fields.find(x => x.f === S.g.field && x.n); if (!c) return [0, 0, G.w, G.h]; const side = Math.max(c.r * 2 + G.s * 5, 60), w = Math.max(side, side * (G.w / G.h)), h = w * (G.h / G.w); return [c.x - w / 2, c.y - h / 2 - G.s * 0.6, w, h] }
 const found = () => { const q = (S.draft.gq ?? '').trim(); return q ? look(q, { limit: 60, ok: d => d.kind === '노트' }).map(h => h.doc.id) : null }
 /** 크게 볼 때만 제목을 쓴다. 연결이 많은 노트부터 쓰고, 다른 제목과 겹치면 쓰지 않는다 */
 function names(G, by, z, phone) {
   const fs = 12.5 / z, out = [], put = [], [vx, , vw] = frame(G); const N = G.nodes.filter(n => n.f === S.g.field).sort((a, b) => b.deg - a.deg)
-  const free = b => b.x > vx && b.x + b.w < vx + vw && !put.some(p => b.x < p.x + p.w && p.x < b.x + b.w && b.y < p.y + p.h && p.y < b.y + b.h) && !G.nodes.some(m => { const r = m.r * ZOOM; return m.x + r > b.x && m.x - r < b.x + b.w && m.y + r > b.y + fs * 0.25 && m.y - r < b.y + b.h - fs * 0.25 })
+  const free = b => b.x > vx && b.x + b.w < vx + vw && !put.some(p => b.x < p.x + p.w && p.x < b.x + b.w && b.y < p.y + p.h && p.y < b.y + b.h) && (N.length > 250 || !G.nodes.some(m => { const r = m.r * ZOOM; return m.x + r > b.x && m.x - r < b.x + b.w && m.y + r > b.y + fs * 0.25 && m.y - r < b.y + b.h - fs * 0.25 }))
   for (const n of N) {
-    if (out.length >= (phone ? 14 : 30)) break; const t = cut(by.get(n.id).title, phone ? 12 : 18), w = t.length * fs * 0.88, h = fs * 1.35, r = n.r * ZOOM, e = fs * 0.3
+    if (out.length >= (phone ? (N.length > 250 ? 8 : 14) : N.length > 250 ? 18 : 30)) break; const t = cut(by.get(n.id).title, phone ? 12 : 18), w = t.length * fs * 0.88, h = fs * 1.35, r = n.r * ZOOM, e = fs * 0.3
     const b = [[n.x - w / 2, n.y + r + e], [n.x - w / 2, n.y - r - e - h], [n.x + r + e, n.y - h / 2], [n.x - r - e - w, n.y - h / 2]].map(([x, y]) => ({ x, y, w, h })).find(free); if (!b) continue
     put.push(b); out.push(`<text class="nt" x="${(b.x + w / 2).toFixed(1)}" y="${(b.y + fs).toFixed(1)}" style="font-size:${fs.toFixed(2)}px">${esc(t)}</text>`)
   }
   return out.join('')
 }
 export function mapSvg() {
-  const { G, T: by } = graph(); const [x, y, w, h] = frame(G), z = G.w / w, on = showing(), g = S.g, F = found(), hits = F && new Set(F)
-  const mine = e => g.sel?.n && (e.a.id === g.sel.n || e.b.id === g.sel.n), one = selEdge(G); const E = G.edges.filter(e => on(e) || e === one || mine(e)).filter(e => !g.field || e.a.f === g.field || e.b.f === g.field); const live = new Set(E.flatMap(e => [e.a.id, e.b.id])); const sel = g.sel, hot = e => sel && (sel.n ? e.a.id === sel.n || e.b.id === sel.n : pairOf(e) === sel.l)
-  const near = new Set(sel ? E.filter(hot).flatMap(e => [e.a.id, e.b.id]).concat(sel.n ?? []) : []); const cls = n => `d${n.deg ? '' : ' lone'}${hits ? (hits.has(n.id) ? ' got' : ' dim') : sel ? (near.has(n.id) ? ' on' : ' dim') : n.deg && !live.has(n.id) ? ' off' : ''}`
+  const { G, T: by } = graph(); const [x, y, w, h] = frame(G), z = G.w / w, many = crowd(G), g = S.g, F = found(), hits = F && new Set(F)
+  const E = drawn(G), B = many && !g.field && !g.pair && !g.sel && !hits ? bundles(G, showing()) : [], top = B[0]?.n ?? 1; const live = new Set(E.flatMap(e => [e.a.id, e.b.id])); const sel = g.sel, hot = e => sel && (sel.n ? e.a.id === sel.n || e.b.id === sel.n : pairOf(e) === sel.l)
+  const near = new Set(sel ? E.filter(hot).flatMap(e => [e.a.id, e.b.id]).concat(sel.n ?? []) : []); const cls = n => `d${n.deg ? '' : ' lone'}${hits ? (hits.has(n.id) ? ' got' : ' dim') : sel ? (near.has(n.id) ? ' on' : ' dim') : g.pair ? (live.has(n.id) ? ' on' : ' dim') : !many && n.deg && !live.has(n.id) ? ' off' : ''}`
   const fx = c => Math.min(G.w - 58, Math.max(58, c.x)) // 분야 이름이 그림 밖으로 잘리지 않게 한다
-  const say = `노트 ${G.nodes.length}개를 분야별로 모은 지도. ${G.fields.map(c => `${c.f} ${c.n}개`).join(', ')}. 선 ${E.length}개는 이유를 적어 둔 연결이다. 같은 내용을 글로 보려면 노트 연결 탭을 연다.`
-  return `<svg id="notemap" class="notemap" viewBox="${[x, y, w, h].map(v => v.toFixed(1)).join(' ')}" style="aspect-ratio:${G.w}/${G.h}" role="group" aria-label="${esc(say)}"><g>${E.map(e => `<path class="e ${e.kind === '상반된 결론' ? 'c' : e.cross ? 'x' : 'n'}${sel ? (hot(e) ? ' on' : ' dim') : hits ? ' dim' : ''}" d="${pathOf(e)}" data-e="${e.i}"/>`).join('')}</g><g>${G.nodes.map(n => `<circle class="${cls(n)}" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r * (g.field ? ZOOM : 1) * (hits?.has(n.id) || sel?.n === n.id ? 1.35 : 1)).toFixed(2)}" data-n="${n.i}"/>`).join('')}</g>${g.field ? names(G, by, z, room().phone) : G.fields.map(c => `<g class="fl" role="button" tabindex="0" data-do="gfield" data-v="${c.f}" aria-label="${c.f} 분야만 크게 보기"><rect x="${(fx(c) - 52).toFixed(1)}" y="${(c.y - c.r - 32).toFixed(1)}" width="104" height="32"/><text x="${fx(c).toFixed(1)}" y="${(c.y - c.r - 10).toFixed(1)}">${c.f} <tspan>${c.n}</tspan></text></g>`).join('')}</svg>`
+  const say = `노트 ${G.nodes.length}개를 분야별로 모은 지도. ${G.fields.map(c => `${c.f} ${c.n}개`).join(', ')}. ${B.length ? `선은 분야 사이의 연결을 묶은 것이다. ${B.map(b => `${both(...b.f)} ${b.n}개`).join(', ')}.` : `선 ${E.length}개는 이유를 적어 둔 연결이다.`} 같은 내용을 글로 보려면 노트 연결 탭을 연다.`
+  return `<svg id="notemap" class="notemap" viewBox="${[x, y, w, h].map(v => v.toFixed(1)).join(' ')}" style="aspect-ratio:${G.w}/${G.h}" role="group" aria-label="${esc(say)}"><g>${B.map(b => { const d = pathOf(b), k = Math.sqrt(b.n / top); return `<g class="bn" role="button" tabindex="0" data-do="gpair" data-v="${b.f.join('|')}" aria-label="${eul(both(...b.f))} 이은 연결 ${b.n}개 보기"><path class="wide" d="${d}"/><path class="b" d="${d}" style="stroke-width:${(1 + 8 * k).toFixed(1)}px;stroke-opacity:${(0.18 + 0.32 * k).toFixed(2)}"/></g>` }).join('')}${E.map(e => `<path class="e ${e.kind === '상반된 결론' ? 'c' : e.cross ? 'x' : 'n'}${sel ? (hot(e) ? ' on' : ' dim') : hits ? ' dim' : ''}" d="${pathOf(e)}" data-e="${e.i}"/>`).join('')}</g><g>${G.nodes.map(n => `<circle class="${cls(n)}" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r * (g.field ? ZOOM : 1) * (hits?.has(n.id) || sel?.n === n.id ? 1.35 : 1)).toFixed(2)}" data-n="${n.i}"/>`).join('')}</g>${g.field ? names(G, by, z, room().phone) : G.fields.map(c => `<g class="fl" role="button" tabindex="0" data-do="gfield" data-v="${c.f}" aria-label="${c.f} 분야만 크게 보기"><rect x="${(fx(c) - 52).toFixed(1)}" y="${(c.y - c.r - 32).toFixed(1)}" width="104" height="32"/><text x="${fx(c).toFixed(1)}" y="${(c.y - c.r - 10).toFixed(1)}">${c.f} <tspan>${c.n}</tspan></text></g>`).join('')}</svg>`
 }
 const selEdge = G => (S.g.sel?.l ? G.edges.find(e => pairOf(e) === S.g.sel.l) : null)
 function mapSide() {
@@ -52,19 +62,23 @@ function mapSide() {
   const e = selEdge(G); if (e) { const l = e.l, n = S.g.near.length; return `<div class="meta">${pill(l.kind)}<span>${e.cross ? both(e.a.f, e.b.f) : `${e.a.f} 분야 안`}</span>${shut}</div>${[l.a, l.b].map(id => `<button class="to" data-do="gnode" data-v="${id}">${esc(t(id).title)}</button>`).join('')}<p>${esc(l.why)}</p><p class="so">${esc(l.so)}</p><div class="row">${btn('할 일에 추가', `data-do="keepso" data-v="${l.a} ${l.b}"`)}${n > 1 ? btn(`겹친 선 ${n}개 중 ${S.g.at + 1}번째, 다음`, 'data-do="gnext"') : ''}</div>` }
   if (sel?.n && t(sel.n)) { const x = t(sel.n), E = G.edges.filter(k => k.a.id === x.id || k.b.id === x.id); return `<div class="meta">${x.fields.map(f => `<span class="pill">${esc(f)}</span>`).join('')}${shut}</div><h2>${esc(x.title)}</h2><p>${esc(x.line)}</p><div class="row">${btn('노트 열기', `data-go="${x.id}"`, { main: true })}</div>${E.length ? `<h3>연결된 노트 ${E.length}개</h3>${E.map(k => `<button class="to sm" data-do="glink" data-v="${pairOf(k)}">${esc(t(k.a.id === x.id ? k.b.id : k.a.id).title)}<small>${esc(k.kind)}</small></button>`).join('')}` : '<p class="note">아직 연결된 노트가 없어요.</p>'}` }
   const F = found(); if (F) return F.length ? `<h3>찾은 노트 ${F.length}개</h3>${F.slice(0, 8).map(id => t(id)).filter(Boolean).map(x => `<button class="to sm" data-do="gnode" data-v="${x.id}">${esc(x.title)}</button>`).join('')}${F.length > 8 ? '<p class="note">지도에서 색이 진한 점이 찾은 노트예요.</p>' : ''}` : '<p class="note">찾은 노트가 없어요. 다른 단어로 찾아보세요.</p>'
-  const f = S.g.field; if (f) { const N = G.nodes.filter(n => n.f === f).sort((a, b) => b.deg - a.deg); return `<h3>${f} 노트 ${N.length}개</h3>${N.slice(0, 8).map(n => `<button class="to sm" data-do="gnode" data-v="${n.id}">${esc(t(n.id).title)}${n.deg ? `<small>연결 ${n.deg}개</small>` : ''}</button>`).join('')}${N.length > 8 ? `<div class="row">${btn('노트 목록에서 모두 보기', `data-do="glist" data-v="${f}"`)}</div>` : ''}` }
+  const f = S.g.field; if (f) { const N = G.nodes.filter(n => n.f === f).sort((a, b) => b.deg - a.deg); return `<h3>${f} 노트 ${N.length}개</h3>${N.slice(0, 8).map(n => `<button class="to sm" data-do="gnode" data-v="${n.id}">${esc(t(n.id).title)}${n.deg ? `<small>연결 ${n.deg}개</small>` : ''}</button>`).join('')}${N.length > 8 ? `<div class="row">${btn('노트 목록에서 모두 보기', `data-do="glist" data-v="${f}"`)}</div>` : ''}${crowd(G) ? '<p class="note">점을 누르면 그 노트의 연결이 선으로 나와요.</p>' : ''}` }
+  const big = crowd(G); if (S.g.pair) { const E = drawn(G).sort((a, b) => (b.kind === '상반된 결론') - (a.kind === '상반된 결론') || b.a.deg + b.b.deg - a.a.deg - a.b.deg), at = (S.g.skip ?? 0) % Math.max(1, E.length); return `<h3>${eul(both(...S.g.pair.split('|')))} 이은 연결 ${E.length}개</h3>${E.slice(at, at + 6).map(k => `<button class="to sm" data-do="glink" data-v="${pairOf(k)}">${esc(t(k.a.id).title)}<small>↔ ${esc(t(k.b.id).title)}</small></button>`).join('')}${E.length > 6 ? `<div class="row">${btn('다른 연결 보기', 'data-do="gmore"')}</div>` : ''}` }
   const lone = G.nodes.filter(n => !n.deg).length, many = [...G.nodes].sort((a, b) => b.deg - a.deg).slice(0, 3).filter(n => n.deg > 1), no = apart(G)
+  if (big) { const B = bundles(G, showing()), inner = S.f.gk === '' ? G.edges.filter(e => !e.cross).length : 0; return `<h3>보는 방법</h3><p class="note">연결이 많아서 분야끼리 묶어서 그렸어요. 선이 굵을수록 연결이 많아요. 굵은 선을 누르면 그 연결만, 분야를 누르면 그 분야만 크게 보여요.${inner ? ` 같은 분야 안의 연결 ${inner.toLocaleString('ko')}개는 노트를 고르면 나와요.` : ''}</p><h3>분야 사이의 연결</h3>${B.slice(0, 5).map(b => `<button class="to sm" data-do="gpair" data-v="${b.f.join('|')}">${both(...b.f)}<small>${b.n}개</small></button>`).join('')}${many1(G, t)}` }
   return `<h3>보는 방법</h3><ul class="legend"><li><i class="k x"></i>다른 분야끼리 이은 연결</li><li><i class="k n"></i>같은 분야 안의 연결</li><li><i class="k c"></i>결론이 서로 반대인 연결</li><li><i class="k o"></i>연결이 많을수록 큰 점</li>${lone ? `<li><i class="k l"></i>아직 연결이 없는 노트 ${lone}개</li>` : ''}</ul><p class="note">선이나 점을 누르면 이유와 해 볼 만한 일이 나와요. 분야 이름을 누르면 그 분야만 크게 보여요.</p>${many.length ? `<h3>연결이 가장 많은 노트</h3>${many.map(n => `<button class="to sm" data-do="gnode" data-v="${n.id}">${esc(t(n.id).title)}<small>연결 ${n.deg}개</small></button>`).join('')}` : ''}${no.length ? `<h3>아직 연결이 없는 분야</h3><p class="note">${no.slice(0, 4).map(p => both(...p)).join(', ')}</p>` : ''}`
 }
+const many1 = (G, t) => `<h3>연결이 가장 많은 노트</h3>${[...G.nodes].sort((a, b) => b.deg - a.deg).slice(0, 3).map(n => `<button class="to sm" data-do="gnode" data-v="${n.id}">${esc(t(n.id).title)}<small>연결 ${n.deg}개</small></button>`).join('')}`
 export function graphView() {
   const L = links(), by = graph().G.edges
-  return `<div class="page">${top('노트', '노트를 분야별로 모으고, 이유를 적어 둔 연결만 선으로 그렸어요.')}${tabsOf('graph')}<div class="mapwrap"><div><div class="mapbar">${tabs([['', `전체 ${L.length}`], ['x', `다른 분야끼리 ${by.filter(SHOW.x).length}`], ['c', `상반된 결론 ${by.filter(SHOW.c).length}`]], S.f.gk ?? 'x', 'gk')}<input class="field" id="gq" type="search" placeholder="지도에서 노트 찾기" aria-label="지도에서 노트 찾기" autocomplete="off"></div><div class="mapbox"><div id="mapsvg">${mapSvg()}</div><div class="mapback" id="mapback"${S.g.field ? '' : ' hidden'}>${btn('전체 지도 보기', 'data-do="gfield" data-v=""')}</div><p id="maptip" hidden></p></div></div><aside id="mapside" class="mapside${S.g.sel ? ' on' : ''}" aria-live="polite">${mapSide()}</aside></div></div>`
+  return `<div class="page">${top('노트', '노트를 분야별로 모으고, 이유를 적어 둔 연결만 선으로 그렸어요.')}${tabsOf('graph')}<div class="mapwrap"><div><div class="mapbar">${tabs([['', `전체 ${L.length}`], ['x', `다른 분야끼리 ${by.filter(SHOW.x).length}`], ['c', `상반된 결론 ${by.filter(SHOW.c).length}`]], S.f.gk ?? 'x', 'gk')}<input class="field" id="gq" type="search" placeholder="지도에서 노트 찾기" aria-label="지도에서 노트 찾기" autocomplete="off"></div><div class="mapbox"><div id="mapsvg">${mapSvg()}</div><div class="mapback" id="mapback"${S.g.field || S.g.pair ? '' : ' hidden'}>${btn('전체 지도 보기', 'data-do="gfield" data-v=""')}</div><p id="maptip" hidden></p></div></div><aside id="mapside" class="mapside${S.g.sel ? ' on' : ''}" aria-live="polite">${mapSide()}</aside></div></div>`
 }
 /** 지도와 설명만 다시 그린다. 검색 칸과 스크롤 위치는 그대로 둔다 */
-export function redrawMap() { const m = $('#mapsvg'); if (!m) return; m.innerHTML = mapSvg(); const s = $('#mapside'); s.innerHTML = mapSide(); s.classList.toggle('on', !!S.g.sel); s.scrollTop = 0; $('#mapback').hidden = !S.g.field; $('#maptip').hidden = true; if (S.g.sel && room().phone) m.scrollIntoView?.({ block: 'start', behavior: 'smooth' }) }
+export function redrawMap() { const m = $('#mapsvg'); if (!m) return; m.innerHTML = mapSvg(); const s = $('#mapside'); s.innerHTML = mapSide(); s.classList.toggle('on', !!S.g.sel); s.scrollTop = 0; $('#mapback').hidden = !S.g.field && !S.g.pair; $('#maptip').hidden = true; if (S.g.sel && room().phone) m.scrollIntoView?.({ block: 'start', behavior: 'smooth' }) }
 const spot = ev => { const r = $('#notemap').getBoundingClientRect(), [x, y, w] = frame(graph().G), k = w / (r.width || 1); return { x: x + (ev.clientX - r.left) * k, y: y + (ev.clientY - r.top) * k, k } }
-const reach = ev => { const { x, y, k } = spot(ev), touch = ev.pointerType ? ev.pointerType !== 'mouse' : !!window.matchMedia?.('(pointer: coarse)').matches, on = showing(), f = S.g.field; return hit(graph().G, x, y, { slack: (touch ? 20 : 10) * k, show: e => on(e) && (!f || e.a.f === f || e.b.f === f) }) }
-export function tapMap(ev) { const h = reach(ev); S.g.near = h.edges.map(pairOf); S.g.at = 0; S.g.sel = h.node ? { n: h.node.id } : h.edges.length ? { l: S.g.near[0] } : null; redrawMap() }
+const reach = ev => { const { x, y, k } = spot(ev), touch = ev.pointerType ? ev.pointerType !== 'mouse' : !!window.matchMedia?.('(pointer: coarse)').matches, on = showing(), f = S.g.field, D = new Set(drawn(graph().G)); return hit(graph().G, x, y, { slack: (touch ? 20 : 10) * k, show: crowd(graph().G) ? e => D.has(e) : e => on(e) && (!f || e.a.f === f || e.b.f === f) }) }
+/** 전체 지도에서 점이 너무 작으면, 누른 곳의 분야를 먼저 크게 보여 준다 */
+export function tapMap(ev) { const { G } = graph(); if (G.s < 5 && !S.g.field && !S.g.pair) { const p = spot(ev), c = G.fields.find(c => c.n && Math.hypot(c.x - p.x, c.y - p.y) <= c.r + 8); if (c) return zoomTo(c.f) } const h = reach(ev); S.g.near = h.edges.map(pairOf); S.g.at = 0; S.g.sel = h.node ? { n: h.node.id } : h.edges.length ? { l: S.g.near[0] } : null; redrawMap() }
 let last = ''
 /** 마우스를 올리면 그 노트의 제목을 보여 준다 */
 export function overMap(ev) {
@@ -74,7 +88,7 @@ export function overMap(ev) {
 }
 /** 분야를 크게 보거나 전체로 돌아간다. 움직임을 줄이도록 설정한 기기에서는 바로 바꾼다 */
 export function zoomTo(f) {
-  const { G } = graph(), a = frame(G); S.g.field = f; S.g.sel = null; const b = frame(G); redrawMap(); const el = $('#notemap'); if (!el || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const { G } = graph(), a = frame(G); S.g.field = f; S.g.sel = null; S.g.pair = ''; const b = frame(G); redrawMap(); const el = $('#notemap'); if (!el || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const t0 = performance.now(), step = t => { const k = Math.min(1, (t - t0) / 240), v = 1 - (1 - k) ** 3; if (!el.isConnected) return; el.setAttribute('viewBox', a.map((x, i) => (x + (b[i] - x) * v).toFixed(1)).join(' ')); if (k < 1) requestAnimationFrame(step) }; requestAnimationFrame(step)
 }
 

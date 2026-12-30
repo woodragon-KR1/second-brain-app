@@ -1,6 +1,6 @@
 // 화면의 상태: 저장소에서 가져온 자료(읽기 전용), 아직 깃허브에 저장하지 않은 기록(pend), 현재 화면 정보
 import { ICONS } from './icons.js'
-import { buildIndex, search } from './core/search.js'
+import { indexer, search } from './core/search.js'
 
 export const S = { D: null, L: [], R: [], E: new Map(), P: new Map(), ix: null, T: [], K: [], M: [], done: new Set(), trail: [], imports: {}, imp: { files: [], pick: new Set(), tab: 'go' }, pend: [], mode: 'wait', web: false, net: '', db: null, sample: null, route: 'today', open: new Set(), draft: {}, f: {}, weave: { a: '', b: '', v: {}, out: null }, g: { field: '', sel: null, near: [], at: 0 }, ai: {}, busy: '', art: {}, docs: [], sorting: new Set(), failed: {}, job: null }
 
@@ -19,20 +19,22 @@ export function load(main, ledger, refs, notes) {
   S.docs = [
     ...ledger.map(e => ({ id: 'e-' + e.id, kind: '원장', title: e.claim, tags: e.topics, body: [e.scope, e.note, ...e.sources.map(s => s.quote)].join(' '), books: [e.book], boost: (['대체됨', '폐기'].includes(e.status) ? 0.7 : 1) * STRONG[e.evidence] })),
     ...main.principles.map(p => ({ id: 'p-' + p.slug, kind: '원리', title: p.title, sub: p.line, alias: p.alias, tags: p.knobs.map(k => k.name), body: [p.line, p.how, ...p.records.map(r => r.text), ...p.fields.map(f => f.text)].join(' '), books: books(p.records.map(r => r.id)), boost: 1.1 })),
-    ...notes.thoughts.map(t => ({ id: t.id, kind: '노트', title: t.title, sub: t.line, alias: t.keys, tags: [...t.moves, ...t.fields], body: [t.goal, t.how, t.think, t.mine, ...t.pairs.map(p => p.text)].join(' '), books: [], boost: 1.02 })),
+    ...notes.thoughts.map(t => ({ id: t.id, kind: '노트', title: t.title, sub: t.line, alias: t.keys, tags: [...t.moves, ...t.fields], body: [t.line, t.goal, t.how, t.mine].join(' '), more: [t.think, ...t.pairs.map(p => p.text)].join(' '), books: [], boost: 1.02 })),
     ...main.ideas.map(i => ({ id: 'i-' + i.slug, kind: '아이디어', title: i.title, sub: i.line, tags: i.knobs.map(k => k.name), body: [i.ask, i.line, i.balance.pop, i.balance.own].join(' '), books: books(i.records.map(r => r.id)) })),
     ...refs.map(r => ({ id: 'r-' + r.id, kind: '레퍼런스', title: r.title, sub: r.line, tags: [r.group], body: r.line + ' ' + r.posts.map(p => p.title).join(' '), url: r.url, books: r.ledger.length ? ['bookmarks'] : [] })),
     ...main.insights.map(i => ({ id: 'insights', key: i.id, kind: '인사이트', title: i.title, sub: i.tryit, tags: [i.kind], body: [i.body, i.tryit].join(' '), books: books(i.evidence) })),
     ...main.topics.map(t => ({ id: 't-' + t.slug, kind: '주제', title: t.title, sub: `기록 ${t.ids.length}개`, body: t.text.slice(0, 600), books: books(t.ids).filter(b => main.walls.some(w => w.a.includes(b) || w.b.includes(b))), boost: 0.9 })),
     ...main.notes.map(n => ({ id: 'inbox', key: n.id, kind: '메모', title: n.text.split('\n')[0].slice(0, 90), body: n.text, books: [] }))
-  ]; S.ixKey = ''; index()
+  ]; S.ix = S.ixJob = null; warm() // 첫 화면을 먼저 그리고, 찾을 준비는 뒤에서 조금씩 한다
 }
-/** 방금 정리한 노트와 메모도 바로 검색되도록, 새 기록이 생기면 색인을 다시 만든다 */
-function index() {
-  const N = freshNotes(), C = pending('capture'); const key = [...N.map(n => n.id + n.title), ...C.map(e => e.id)].join(' ') + '|'; if (S.ix && key === S.ixKey) return S.ix; S.ixKey = key
-  return (S.ix = buildIndex([...S.docs, ...N.map(t => ({ id: t.id, kind: '노트', title: t.title, sub: t.line, alias: t.keys, tags: [...t.moves, ...t.fields], body: [t.goal, t.how, t.think, t.mine].join(' '), books: [], boost: 1.02 })), ...C.map(e => ({ id: 'inbox', key: e.id, kind: '메모', title: e.text.split('\n')[0].slice(0, 90), body: e.text, books: [] }))], S.D.synonyms))
+/** 방금 정리한 노트와 메모도 바로 검색되도록, 새 기록이 생기면 색인 끝에 붙이고 전에 붙인 것은 쓰지 않는다. 다 만들기 전에 찾으면 남은 것을 그 자리에서 마저 만든다 */
+function job() {
+  const N = freshNotes(), C = pending('capture'), key = [...N.map(n => n.id + n.title), ...C.map(e => e.id)].join(' '), docs = S.ixJob ? S.ixJob.ix.docs : [...S.docs], j = (S.ixJob ??= { key: '', done: false, add: [], ...indexer(docs, S.D.synonyms) })
+  if (key !== j.key) { for (const d of j.add) d.old = true; j.add = [...N.map(t => ({ id: t.id, kind: '노트', title: t.title, sub: t.line, alias: t.keys, tags: [...t.moves, ...t.fields], body: [t.goal, t.how, t.think, t.mine].join(' '), books: [], boost: 1.02 })), ...C.map(e => ({ id: 'inbox', key: e.id, kind: '메모', title: e.text.split('\n')[0].slice(0, 90), body: e.text, books: [] }))]; docs.push(...j.add); j.key = key; j.done = false } return j
 }
-export const look = (q, opt) => search(index(), q, opt)
+function index() { const j = job(); if (!j.done) { j.step(); j.done = true } return (S.ix = j.ix) }
+function warm() { const go = () => { if (!S.D) return; const j = job(); if (j.done) return; if (j.step(12)) { j.done = true; S.ix = j.ix } else setTimeout(go, 16) }; setTimeout(go, 400) }
+export const look = (q, { ok = () => true, ...opt } = {}) => search(index(), q, { ...opt, ok: d => !d.old && ok(d) })
 /** 섞지 않기로 한 두 프로젝트의 기록이 함께 있으면, 먼저 나온 프로젝트의 기록만 남긴다 */
 export function oneSide(items, bookOf) {
   let out = items; for (const w of S.D.walls) { const first = out.map(bookOf).find(b => w.a.includes(b) || w.b.includes(b)); if (!first) continue; const drop = w.a.includes(first) ? w.b : w.a; out = out.filter(x => !drop.includes(bookOf(x))) } return out
