@@ -831,39 +831,51 @@
    "day": 10,
    "month": 190
   },
+  "models": {
+   "set": {},
+   "bad": {},
+   "base": {
+    "mark": {
+     "n": 40,
+     "in": 11700,
+     "out": 2000,
+     "month": 73
+    }
+   }
+  },
   "tried": {
    "day": "2026-01-02",
-   "usd": 2.14,
-   "month": 168,
+   "usd": 0.13,
+   "month": 144,
    "items": [
     {
      "name": "메모 정리",
-     "usd": 0.07,
-     "month": 6,
-     "real": true
+     "usd": 0,
+     "month": 11,
+     "real": false
     },
     {
      "name": "북마크 읽기",
      "usd": 0.13,
-     "month": 20,
+     "month": 3,
      "real": true
     },
     {
      "name": "아이디어",
-     "usd": 0.71,
-     "month": 16,
-     "real": true
+     "usd": 0,
+     "month": 26,
+     "real": false
     },
     {
      "name": "초안",
-     "usd": 1.23,
-     "month": 111,
-     "real": true
+     "usd": 0,
+     "month": 83,
+     "real": false
     },
     {
      "name": "매주 정리",
      "usd": 0,
-     "month": 15,
+     "month": 21,
      "real": false
     }
    ]
