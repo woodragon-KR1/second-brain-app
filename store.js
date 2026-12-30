@@ -42,6 +42,8 @@ export function oneSide(items, bookOf) {
 export const pending = type => S.pend.filter(e => e.type === type && !S.D.applied.includes(e.id))
 /** 자동으로 만들기의 상태. 방금 누른 버튼을 먼저 반영한다: off 꺼짐, trial 작은 시험 중, tried 시험을 마침, on 켜짐 */
 export const auto = () => pending('auto').at(-1)?.value ?? S.D.auto?.on ?? 'off'
+/** 지금 하고 있는 몰아서 정리하기. 없으면 null */
+export function burst() { const e = pending('burst').at(-1); if (e) return e.value ? { ...e.value, before: S.D.spend?.usd ?? 0, spent: 0, n: {}, wait: 0, fresh: true } : null; const b = S.D.auto?.burst; return b && !b.done && (Date.parse(b.until) > Date.now() || b.wait) ? b : null }
 const last = (type, ref) => pending(type).filter(e => e.ref === ref).at(-1)
 export const todos = () => [...S.D.todo.map(t => { const e = last('todo.done', t.id); return e ? { ...t, done: e.value !== false } : t }), ...pending('todo.add').map(e => ({ id: '', ev: e.id, title: e.text, horizon: e.horizon || '이번 주', due: '', done: false, fresh: true }))]
 export const insights = () => S.D.insights.map(i => { const e = last('verdict', i.id); return e ? { ...i, verdict: e.value, reason: e.text || '', fresh: true } : i })

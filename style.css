@@ -520,6 +520,14 @@ details p { margin-top: 6px }
 .bars button:hover, .bars [aria-pressed=true] { background: var(--hover) }
 .bars button:hover i, .bars [aria-pressed=true] i { opacity: 1 }
 .bars + .ends { color: var(--faint); font-size: 13px; margin: 4px 0 8px }
+.spend .credit { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 18px 0; padding: 14px 0; border-block: 1px solid var(--line) }
+.spend .credit small { grid-column: 1 / -1; color: var(--soft); font-size: 13.5px }
+.spend .lift .sum { margin-bottom: 10px }
+.spend .lift .fill { background: var(--bg) }
+.spend .lift p:last-child { margin: 12px 0 0 }
+.rush .lab { margin: 16px 0 0; font-size: 14px; color: var(--soft) }
+.rush .chips { margin-top: 6px }
+.chip[aria-pressed=true] { background: var(--tint); border-color: var(--pine); font-weight: 600 }
 .does { margin: 0; padding: 0; list-style: none }
 .does li { display: grid; grid-template-columns: 62px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line) }
 .does li:first-child { border-top: 0 }
