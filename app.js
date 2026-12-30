@@ -243,7 +243,7 @@ function connectWeb() {
 /** 키는 있지만 노트를 받지 못했을 때 */
 function again(say) { document.body.classList.add('locked'); main.innerHTML = `<div class="narrow"><h1>노트를 열지 못했어요</h1><p class="note" style="margin:8px 0 16px">${esc(say)}</p>${V.btn('다시 열기', 'data-do="reload"', { main: true })}</div>` }
 /** 키를 넣기 전에는 메뉴 없이 연결 화면만 보여 준다 */
-function lock(say = '') { S.keySay = say; document.body.classList.add('locked'); main.innerHTML = locked(); $('#ghkey')?.focus() }
+function lock(say = '') { S.keySay = say; document.body.classList.add('locked'); main.innerHTML = locked(); if (say) $('#ghkey')?.focus() }
 async function connect() {
   if (S.web) return connectWeb(); const c = window.claude; if (!c?.use) return setMode('off')
   c.use('sample').then(s => { S.sample = s }, () => {})
