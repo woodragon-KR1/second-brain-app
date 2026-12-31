@@ -22,6 +22,8 @@ export function hub({ key, repo = '', get = (...a) => fetch(...a), nap = ms => n
     async mine() { const r = await ask('/user/repos?visibility=private&affiliation=owner&per_page=100'); if (r.status === 401) throw { code: 'login' }; if (!r.ok) return []; const L = await r.json(); return Array.isArray(L) ? L.filter(x => x.private).map(x => x.full_name) : [] },
     /** 노트를 모아 둔 가지의 지금 번호. 바뀌었으면 새로 정리한 것이 있다 */
     async head() { const r = await ask(`/repos/${repo}/branches/${DATA}`); if (!r.ok) throw { code: why(r) }; const sha = (await r.json()).commit?.sha; if (!/^[0-9a-f]{40}$/.test(sha ?? '')) throw { code: 'unavailable' }; return sha },
+    /** 저장소가 쓰는 공간(KB). 깃허브가 가끔 다시 세는 값이라 조금 늦을 수 있다 */
+    async size() { const r = await ask(`/repos/${repo}`); if (!r.ok) throw { code: why(r) }; return Number((await r.json()).size) || 0 },
     async file(name, sha) { const r = await ask(`${at('data/' + name)}?ref=${sha}`, { accept: 'application/vnd.github.raw+json' }); if (!r.ok) throw { code: why(r) }; return r.text() },
     /** 정리하지 않은 메모 전체를 받는다. body가 있으면 먼저 저장한다. 다른 기기와 겹치면 다시 받아서 합친다 */
     async events(body) {

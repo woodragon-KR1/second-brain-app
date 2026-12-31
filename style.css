@@ -515,8 +515,8 @@ details p { margin-top: 6px }
 .spend .sum { display: grid; gap: 2px; margin: 4px 0 12px }
 .spend .sum b { font: 700 34px/1.2 var(--sans); letter-spacing: -.02em }
 .spend .sum span { color: var(--soft); font-size: 14.5px }
-.spend .fill { height: 8px; border-radius: 4px; background: var(--hover); overflow: hidden }
-.spend .fill i { display: block; height: 100%; border-radius: 4px; background: var(--pine) }
+.spend .fill, .stat .fill { height: 8px; border-radius: 4px; background: var(--hover); overflow: hidden }
+.spend .fill i, .stat .fill i { display: block; height: 100%; border-radius: 4px; background: var(--pine) }
 .bars { display: flex; align-items: stretch; gap: 2px; height: 120px; border-bottom: 1px solid var(--line) }
 .bars button { flex: 1; display: flex; align-items: flex-end; border-radius: 3px 3px 0 0 }
 .bars i { display: block; width: 100%; max-width: 18px; margin: 0 auto; background: var(--pine); border-radius: 4px 4px 0 0; opacity: .55 }
@@ -549,6 +549,7 @@ details p { margin-top: 6px }
 .does { margin: 0; padding: 0; list-style: none }
 .does li { display: grid; grid-template-columns: 62px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line) }
 .does li:first-child { border-top: 0 }
+.does.wide li { grid-template-columns: 96px 1fr }
 .does b { font-weight: 600 }
 .cost { width: 100%; border-collapse: collapse; margin: 14px 0 8px; font-variant-numeric: tabular-nums }
 .cost th, .cost td { padding: 9px 0; border-top: 1px solid var(--line); text-align: end }

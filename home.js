@@ -55,9 +55,12 @@ function making() {
   const W = work().filter(w => !w.stop && w.step < 5).sort((a, b) => b.step - a.step); if (!W.length) return ''
   return `<section class="made">${`<div class="head"><h2>지금 만드는 것</h2>${work().length > 4 ? '<small><button class="id" data-go="work">모두 보기</button></small>' : ''}</div>`}${steps}${W.slice(0, 4).map(row).join('')}</section>`
 }
+/** 카드로 올리기 전에 거르는 기준과, 그렇게 떨어뜨린 제안 */
+const RULES = [['겹치면', '예전 아이디어나 접어 둔 것과 말이 절반 넘게 같으면 올리지 않아요.'], ['약하면', '스스로 반론을 써 보고, 해결하지 못하거나 5점 중 3점보다 낮으면 올리지 않아요. 90일 동안은 비슷한 것도 다시 만들지 않아요.'], ['거절하시면', '이유와 함께 접어 두고, "다시 검토"를 누르시기 전에는 다시 올리지 않아요.'], ['세 번 답하시면', '고르신 것과 적어 주신 이유를 보고 제안하는 방식을 고쳐요. "한 일과 바꾼 것"에서 되돌리실 수 있어요.']]
+const sieve = () => { const L = S.D.passed ?? []; return `${head('제안을 거르는 기준')}<ul class="does wide">${RULES.map(([b, t]) => `<li><b>${b}</b>${esc(t)}</li>`).join('')}</ul>${L.length ? `<details class="small"><summary>올리기 전에 떨어뜨린 제안 ${L.length}개와 이유</summary><div class="list">${L.map(p => `<div><b>${esc(p.title)}</b><p>${esc(p.why)}</p><p><small>${day(p.day)}${p.score ? `, 5점 중 ${p.score}점` : ''}</small></p></div>`).join('')}</div></details>` : ''}` }
 export function workView() {
   const W = work(), go = W.filter(w => !w.stop && w.step < 5).sort((a, b) => b.step - a.step), end = W.filter(w => !w.stop && w.step === 5), stop = W.filter(w => w.stop)
-  return `<div class="narrow made">${top('프로젝트', '아이디어가 어디까지 왔는지 보여 줘요.')}${go.length ? steps + go.map(row).join('') : '<p class="note">지금 만드는 것이 없어요.</p>'}${end.length ? head('끝난 것') + end.map(row).join('') : ''}${stop.length ? head('접어 둔 것', '같은 제안이 다시 오지 않게 이유와 함께 남겨요') + stop.map(row).join('') : ''}</div>`
+  return `<div class="narrow made">${top('프로젝트', '아이디어가 어디까지 왔는지 보여 줘요.')}${go.length ? steps + go.map(row).join('') : '<p class="note">지금 만드는 것이 없어요.</p>'}${end.length ? head('끝난 것') + end.map(row).join('') : ''}${stop.length ? head('접어 둔 것', '같은 제안이 다시 오지 않게 이유와 함께 남겨요') + stop.map(row).join('') : ''}${sieve()}</div>`
 }
 
 /* 홈 */
@@ -142,7 +145,7 @@ function burstForm(m) {
 /** 날마다 쓴 돈. 막대를 누르면 그날 금액이 나온다 */
 function bars(m) {
   const L = [], end = m.to.slice(0, 10); for (let t = Date.parse(m.from); ; t += 864e5) { const d = new Date(t).toISOString().slice(0, 10); if (d > end) break; L.push(d) } const by = new Map(m.days.map(d => [d.d, d.usd])), max = Math.max(1, ...by.values()); const pick = S.f.sday ?? [...by.keys()].sort().at(-1); if (!by.size) return ''
-  return `${head('날마다 쓴 돈')}<div class="bars" role="group" aria-label="날마다 쓴 돈">${L.map(d => { const u = by.get(d) ?? 0; return `<button data-do="sday" data-v="${d}" aria-pressed="${d === pick}" aria-label="${day(d)} ${money(u)}"><i style="height:${u ? Math.max(3, (u / max) * 100) : 0}%"></i></button>` }).join('')}</div><div class="ends"><span>${day(L[0])}</span><span>${day(L.at(-1))}</span></div><p class="note" role="status">${day(pick)}에 ${money(by.get(pick) ?? 0)}를 썼어요. 하루에 ${money(m.dayCap)}를 넘으면 그날은 멈춰요.</p>`
+  return `${head('날마다 쓴 돈')}<div class="bars" role="group" aria-label="날마다 쓴 돈">${L.map(d => { const u = by.get(d) ?? 0; return `<button data-do="sday" data-v="${d}" aria-pressed="${d === pick}" aria-label="${day(d)} ${money(u)}"><i style="height:${u ? Math.max(3, (u / max) * 100) : 0}%"></i></button>` }).join('')}</div><div class="ends"><span>${day(L[0])}</span><span>${day(L.at(-1))}</span></div><p class="note" role="status">${day(pick)}에 ${money(by.get(pick) ?? 0)}를 썼어요. 하루에 ${money(m.dayCap)}를 넘으면 그날은 멈춰요. 몰아서 정리할 때 쓴 돈은 여기에 세지 않아요.</p>`
 }
 const kindsOf = m => (m.kinds.length ? `${head('어디에 썼는지')}<ul class="why">${m.kinds.map(k => `<li>${esc(k.name)}<b>${money(k.usd)}</b></li>`).join('')}</ul>` : '')
 export function spendView() {

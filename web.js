@@ -36,6 +36,8 @@ async function take(h, sha) {
 /** 메뉴를 열 때만 읽는 자료. 따로 둔 목록은 기기에 남기지 않는다 */
 export async function file(f) { const sha = localStorage.getItem('sb.head'), was = await kept(sha, f); if (was) return JSON.parse(was); const t = await hub(saved()).file(f, sha); if (f !== 'shelf.json') await keep(sha, f, t); return JSON.parse(t) }
 
+/** 저장소가 깃허브에서 쓰는 공간(KB) */
+export const size = () => hub(saved()).size()
 /** 초안 파일처럼 글자 그대로 쓰는 자료 */
 export async function text(f) { const sha = localStorage.getItem('sb.head'), was = await kept(sha, f); if (was != null) return was; const t = await hub(saved()).file(f, sha); await keep(sha, f, t); return t }
 
